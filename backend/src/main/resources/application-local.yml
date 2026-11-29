@@ -1,4 +1,7 @@
 spring:
+  config:
+    activate:
+      on-profile: local
   datasource:
     url: ${DB_URL:jdbc:mariadb://localhost:3306/PPWIRE}
     driver-class-name: org.mariadb.jdbc.Driver
@@ -33,3 +36,9 @@ logging:
     com.vision: DEBUG
     org.springframework.web: INFO
     org.hibernate.SQL: DEBUG
+
+springdoc:
+  swagger-ui:
+    enabled: true
+  api-docs:
+    enabled: true

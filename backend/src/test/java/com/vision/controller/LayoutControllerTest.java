@@ -1,6 +1,6 @@
 package com.vision.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.vision.dto.LayoutDto;
 import com.vision.exception.ApiException;
 import com.vision.exception.GlobalExceptionHandler;

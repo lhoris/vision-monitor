@@ -60,6 +60,11 @@ vision:
     ansi:
       enabled: always
 
+app:
+  security:
+    # 운영에서는 실제 프론트엔드 Origin만 쉼표로 지정한다.
+    allowed-origins: ${APP_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,http://172.18.86.79:3000}
+
 server:
   port: 8080
   servlet:
@@ -85,16 +90,18 @@ logging:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
-    enabled: true
+    enabled: ${SPRINGDOC_ENABLED:false}
   api-docs:
     path: /v3/api-docs
-    enabled: true
+    enabled: ${SPRINGDOC_ENABLED:false}
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info
+      discovery:
+        enabled: false
   metrics:
     export:
       simple:
