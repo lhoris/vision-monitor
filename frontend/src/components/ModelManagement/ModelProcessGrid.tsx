@@ -41,7 +41,7 @@ export function ModelProcessGrid({ processes, busyIds, onControl, onSettings, on
   })
 
   return <section className="min-h-0 flex-1 overflow-auto border border-[#9dcced] bg-white dark:border-slate-700 dark:bg-slate-800">
-    <DataGridTable className="w-full min-w-[1600px] border-separate border-spacing-0 text-left text-sm">
+    <DataGridTable className="model-process-grid-table w-full min-w-[1600px] border-separate border-spacing-0 text-left text-sm">
       <colgroup><col className="w-[90px]" /><col className="w-[220px]" /><col className="w-[200px]" /><col className="w-[130px]" /><col className="w-[120px]" /><col className="w-[120px]" /><col className="w-[130px]" /><col className="w-[280px]" /><col className="w-[140px]" /><col className="w-[90px]" /></colgroup>
       <thead className="sticky top-0 z-50"><tr>{['공정', '조업 자동화 기술명', '모델명', '프로세스 상태', '모니터링 현황', '제어 동작', '서버 IP', 'Python 프로젝트 경로', '최근 갱신', '작업'].map((title) => <th key={title} className="sticky top-0 z-50 h-10 border-b border-r border-[#9dcced] bg-[#dff2ff] px-2 text-center text-xs font-semibold text-[#266b9f] dark:border-slate-700 dark:bg-slate-900 dark:text-sky-100">{title}</th>)}</tr></thead>
       <tbody>{processes.map((process) => <tr key={process.id} className="text-slate-800 dark:text-slate-100">
