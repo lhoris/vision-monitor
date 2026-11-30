@@ -293,18 +293,24 @@ html[data-theme='theme3'].dark .dark\:to-indigo-400 {
 
 .model-process-grid-table thead,
 .model-process-grid-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 50;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 50 !important;
+  background-color: #dff2ff !important;
 }
 
 .model-process-grid-table tbody td {
-  position: relative;
-  z-index: 0;
+  position: relative !important;
+  z-index: 0 !important;
 }
 
 .model-process-grid-table tbody td.data-grid-action-cell {
-  z-index: 0;
+  z-index: 0 !important;
+}
+
+.dark .model-process-grid-table thead,
+.dark .model-process-grid-table thead th {
+  background-color: #0f172a !important;
 }
 
 .data-grid-toolbar {
