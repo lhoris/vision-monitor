@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vision.mapper.UserAccountMapper">
+    <sql id="userColumns">
+        u.USER_ID AS id,
+        u.USER_EMP_NO AS username,
+        u.ENCRYPTED_FOUNDATION_PASSWORD AS passwordHash,
+        u.USER_NAME AS name,
+        u.USER_EMAIL AS email,
+        u.USER_PHONE AS phone,
+        u.USER_DEPARTMENT AS department,
+        u.USER_POSITION AS position,
+        u.CLASS_CODE AS classCode,
+        COALESCE(u.ACCOUNT_STATUS, 'active') AS accountStatus,
+        u.ACCOUNT_STATUS_CHANGED_AT AS accountStatusChangedAt,
+        u.ACCOUNT_STATUS_CHANGED_BY AS accountStatusChangedBy,
+        u.ACCOUNT_STATUS_REASON AS accountStatusReason,
+        u.APPLIED_AT AS appliedAt,
+        u.REMARKS AS remarks,
+        u.DATA_END_STATUS AS dataEndStatus,
+        u.CREATED_OBJECT_TYPE AS createdObjectType,
+        u.CREATED_OBJECT_ID AS createdObjectId,
+        u.CREATED_PROGRAM_ID AS createdProgramId,
+        u.CREATED_TIMESTAMP AS createdTimestamp,
+        u.LAST_UPDATED_OBJECT_TYPE AS lastUpdatedObjectType,
+        u.LAST_UPDATED_OBJECT_ID AS lastUpdatedObjectId,
+        u.LAST_UPDATED_PROGRAM_ID AS lastUpdatedProgramId,
+        u.LAST_UPDATED_TIMESTAMP AS lastUpdatedTimestamp,
+        u.DATA_END_OBJECT_TYPE AS dataEndObjectType,
+        u.DATA_END_OBJECT_ID AS dataEndObjectId,
+        u.DATA_END_PROGRAM_ID AS dataEndProgramId,
+        u.DATA_END_TIMESTAMP AS dataEndTimestamp
+    </sql>
+
+    <sql id="administratorJoins">
+        FROM TB_M26_USER u
+        JOIN TB_M26_USER_AUTH ua ON ua.USER_ID = u.USER_ID
+        JOIN TB_M26_AUTH a ON a.AUTH_ID = ua.AUTH_ID
+        WHERE u.DATA_END_STATUS = 'N'
+          AND COALESCE(u.ACCOUNT_STATUS, 'active') = 'active'
+          AND ua.DATA_END_STATUS = 'N'
+          AND a.DATA_END_STATUS = 'N'
+          AND a.AUTH_CODE = 'ADMIN'
+    </sql>
+
+    <select id="findFirstActiveAdministrator" resultType="com.vision.entity.UserAccount">
+        SELECT <include refid="userColumns"/>
+        <include refid="administratorJoins"/>
+        ORDER BY u.USER_ID
+        LIMIT 1
+    </select>
+
+    <select id="findAllActiveAdministrators" resultType="com.vision.entity.UserAccount">
+        SELECT DISTINCT <include refid="userColumns"/>
+        <include refid="administratorJoins"/>
+        ORDER BY u.USER_ID
+    </select>
+
+    <select id="findFirstActiveAdministratorByDepartment" resultType="com.vision.entity.UserAccount">
+        SELECT <include refid="userColumns"/>
+        <include refid="administratorJoins"/>
+          AND u.USER_DEPARTMENT = #{department}
+        ORDER BY u.USER_ID
+        LIMIT 1
+    </select>
+</mapper>
