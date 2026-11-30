@@ -255,7 +255,8 @@ html[data-theme='theme3'].dark .dark\:to-indigo-400 {
 }
 
 .grid-cell-value {
-  display: block;
+  display: flex;
+  align-items: center;
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
