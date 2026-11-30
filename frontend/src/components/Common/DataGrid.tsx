@@ -4,7 +4,7 @@ interface DataGridTableProps extends TableHTMLAttributes<HTMLTableElement> {
   children: ReactNode
 }
 
-interface DataGridTextProps {
+interface DataGridTextProps extends HTMLAttributes<HTMLSpanElement> {
   children: ReactNode
   className?: string
   title?: string
@@ -22,8 +22,8 @@ export function DataGridTable({ className = '', children, ...props }: DataGridTa
   return <table {...props} className={`data-grid-table ${className}`}>{children}</table>
 }
 
-export function DataGridText({ children, className = '', title }: DataGridTextProps) {
-  return <span className={`grid-cell-value ${className}`} title={title}>{children}</span>
+export function DataGridText({ children, className = '', title, ...props }: DataGridTextProps) {
+  return <span {...props} className={`grid-cell-value ${className}`} title={title}>{children}</span>
 }
 
 export function DataGridToolbar({ children, className = '', ...props }: DataGridToolbarProps) {
