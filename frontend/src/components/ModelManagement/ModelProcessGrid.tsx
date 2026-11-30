@@ -54,7 +54,7 @@ export function ModelProcessGrid({ processes, busyIds, onControl, onSettings, on
         <td {...cellProps(process, 'serverIp')} className={`${cellProps(process, 'serverIp').className} font-mono text-xs`}><DataGridText>{process.serverIp}</DataGridText></td>
         <td {...cellProps(process, 'pythonProjectPath')} className={`${cellProps(process, 'pythonProjectPath').className} font-mono text-xs`}><DataGridText>{process.pythonProjectPath}</DataGridText></td>
         <td {...cellProps(process, 'lastStatusAt')} className={`${cellProps(process, 'lastStatusAt').className} text-center text-xs text-slate-500 dark:text-slate-300`}><DataGridText>{formatStatusTime(process.lastStatusAt)}</DataGridText></td>
-        <td className="border-b border-r border-[#b7d8ee] px-2 py-2 align-middle dark:border-slate-700"><ModelProcessActions process={process} busy={busyIds.has(process.id)} onControl={(action) => onControl(process.id, action)} onSettings={() => onSettings(process)} onLogs={() => onLogs(process)} onDelete={() => onDelete(process)} /></td>
+        <td className="data-grid-action-cell border-b border-r border-[#b7d8ee] px-2 py-2 align-middle dark:border-slate-700"><ModelProcessActions process={process} busy={busyIds.has(process.id)} onControl={(action) => onControl(process.id, action)} onSettings={() => onSettings(process)} onLogs={() => onLogs(process)} onDelete={() => onDelete(process)} /></td>
       </tr>)}{!processes.length && <tr><td colSpan={10} className="p-12 text-center text-sm text-slate-500">조건에 맞는 모델 프로세스가 없습니다.</td></tr>}</tbody>
     </DataGridTable>
   </section>

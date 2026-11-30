@@ -285,6 +285,12 @@ html[data-theme='theme3'].dark .dark\:to-indigo-400 {
   overflow: visible;
 }
 
+.data-grid-table td.data-grid-action-cell {
+  position: relative;
+  z-index: 30;
+  overflow: visible;
+}
+
 .data-grid-toolbar {
   display: flex;
   flex-wrap: wrap;
