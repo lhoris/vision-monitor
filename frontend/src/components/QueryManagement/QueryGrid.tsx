@@ -12,8 +12,8 @@ interface Props {
 }
 
 const head = 'h-8 border-b border-r border-[#9dcced] bg-[#dff2ff] px-2 text-center text-xs font-semibold text-[#266b9f] dark:border-slate-700 dark:bg-slate-900 dark:text-sky-100'
-const cell = 'h-9 border-b border-r border-[#b7d8ee] p-0 align-middle dark:border-slate-700'
-const value = 'grid-cell-value box-border flex h-9 w-full items-center border border-transparent bg-transparent px-2 text-left text-sm text-slate-900 outline-none hover:border-[#9dcced] hover:bg-[#eef8ff] dark:text-slate-100 dark:hover:border-sky-700 dark:hover:bg-slate-700'
+const cell = 'h-9 border-b border-r border-[#b7d8ee] align-middle dark:border-slate-700'
+const value = 'grid-cell-value box-border flex h-9 w-full items-center border border-transparent bg-transparent text-left text-sm text-slate-900 outline-none hover:border-[#9dcced] hover:bg-[#eef8ff] dark:text-slate-100 dark:hover:border-sky-700 dark:hover:bg-slate-700'
 
 export function QueryGrid({ queries, selectedIds, allSelected, onToggleAll, onToggle, onEdit }: Props) {
   const { t } = useTranslation()
