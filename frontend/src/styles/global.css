@@ -261,6 +261,7 @@ html[data-theme='theme3'].dark .dark\:to-indigo-400 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 1;
 }
 
 .data-grid-table {
@@ -271,6 +272,7 @@ html[data-theme='theme3'].dark .dark\:to-indigo-400 {
   min-width: 0;
   max-width: 0;
   overflow: hidden;
+  vertical-align: middle;
 }
 
 /* Display cells get a consistent horizontal gutter. Interactive/editor cells opt out with p-0. */
