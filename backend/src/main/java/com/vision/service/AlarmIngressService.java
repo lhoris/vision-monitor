@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.core.JsonProcessingException;
 
 @Service
 @RequiredArgsConstructor
@@ -67,7 +68,7 @@ public class AlarmIngressService {
         if (values.isEmpty()) return null;
         try {
             return objectMapper.writeValueAsString(values);
-        } catch (Exception exception) {
+        } catch (JsonProcessingException exception) {
             return values.entrySet().stream()
                     .map(entry -> entry.getKey() + "=" + String.valueOf(entry.getValue()))
                     .collect(Collectors.joining(";"));

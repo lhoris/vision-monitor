@@ -33,6 +33,12 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
+        <!-- Bean validation for request boundary checks. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
         <!-- Keep the existing Jackson 2 DTO contract while using Spring Boot 4's patched baseline. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

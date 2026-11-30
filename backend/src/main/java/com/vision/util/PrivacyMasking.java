@@ -1,6 +1,7 @@
 package com.vision.util;
 
 import java.util.regex.Pattern;
+import java.util.Objects;
 
 /** 개인정보를 표시용으로 변환하는 공통 규칙. 저장값은 변경하지 않는다. */
 public final class PrivacyMasking {
@@ -20,7 +21,7 @@ public final class PrivacyMasking {
 
     public static String phone(String value) {
         if (value == null || value.isBlank()) return value;
-        String digits = NON_DIGIT.matcher(value).replaceAll("");
+        String digits = Objects.requireNonNull(NON_DIGIT.matcher(value).replaceAll(""));
         if (digits.length() < 8) return "*".repeat(digits.length());
         String masked = digits.substring(0, 3) + "****" + digits.substring(digits.length() - 4);
         return value.contains("-") ? masked.substring(0, 3) + "-" + masked.substring(3, 7) + "-" + masked.substring(7) : masked;
@@ -30,8 +31,10 @@ public final class PrivacyMasking {
         if (value == null || value.isBlank()) return value;
         int at = value.indexOf('@');
         if (at <= 0 || at == value.length() - 1) return value;
-        String local = value.substring(0, at);
-        return local.substring(0, Math.min(2, local.length())) + "*".repeat(Math.max(local.length() - 2, 1)) + value.substring(at);
+        String local = Objects.requireNonNull(value.substring(0, at));
+        String domain = Objects.requireNonNull(value.substring(at));
+        if (local.isBlank() || domain.length() <= 1) return value;
+        return local.substring(0, Math.min(2, local.length())) + "*".repeat(Math.max(local.length() - 2, 1)) + domain;
     }
 
     public static String alarmMessage(String value) {

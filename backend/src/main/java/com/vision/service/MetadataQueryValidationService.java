@@ -1,6 +1,7 @@
 package com.vision.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vision.exception.ApiException;
 import lombok.RequiredArgsConstructor;
@@ -62,7 +63,7 @@ public class MetadataQueryValidationService {
             JsonNode node = objectMapper.readTree(value);
             if (!node.isArray() && !node.isObject()) throw new IllegalArgumentException();
             return node.toString();
-        } catch (Exception error) {
+        } catch (JsonProcessingException error) {
             throw new ApiException("METADATA_QUERY_INVALID", label + "은(는) 유효한 JSON이어야 합니다.");
         }
     }

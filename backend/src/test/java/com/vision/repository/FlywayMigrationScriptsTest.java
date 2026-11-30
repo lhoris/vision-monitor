@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -51,6 +52,7 @@ class FlywayMigrationScriptsTest {
     }
 
     private java.util.List<String> legacyViolations(Path path) {
+        Objects.requireNonNull(path, "migration path must not be null");
         try {
             return findViolations(path, LEGACY_TABLE_DEPENDENCY);
         } catch (IOException exception) {
@@ -59,10 +61,12 @@ class FlywayMigrationScriptsTest {
     }
 
     private java.util.List<String> findViolations(Path path, Pattern pattern) throws IOException {
+        Objects.requireNonNull(path, "migration path must not be null");
+        Objects.requireNonNull(pattern, "migration pattern must not be null");
         java.util.List<String> lines = Files.readAllLines(path);
         java.util.List<String> violations = new java.util.ArrayList<>();
         for (int index = 0; index < lines.size(); index++) {
-            String line = lines.get(index);
+            String line = Objects.requireNonNull(lines.get(index), "migration line must not be null");
             if (!line.stripLeading().startsWith("--") && pattern.matcher(line).find()) {
                 violations.add(path.getFileName() + ":" + (index + 1) + ": " + line.trim());
             }

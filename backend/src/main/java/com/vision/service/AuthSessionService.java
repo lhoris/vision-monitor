@@ -7,17 +7,18 @@ import com.vision.repository.AuthSessionRepository;
 import com.vision.repository.AuthorizationRepository;
 import com.vision.repository.UserAuthorizationRepository;
 import com.vision.repository.UserAccountRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
+import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Optional;
 
 /** Persistent bearer sessions. Restarting the API does not invalidate active sessions. */
@@ -31,6 +32,7 @@ public class AuthSessionService {
     private final UserAuthorizationRepository userAuthorizationRepository;
     private final AuthSessionRepository sessionRepository;
     private final SecureRandom secureRandom = new SecureRandom();
+    private volatile byte[] sessionHashSecret;
 
     public AuthSessionService(
             UserAccountRepository userRepository,
@@ -42,6 +44,15 @@ public class AuthSessionService {
         this.authorizationRepository = authorizationRepository;
         this.userAuthorizationRepository = userAuthorizationRepository;
         this.sessionRepository = sessionRepository;
+        this.sessionHashSecret = new byte[32];
+        secureRandom.nextBytes(this.sessionHashSecret);
+    }
+
+    @Value("${vision.auth.session-hash-secret:}")
+    void configureSessionHashSecret(String configuredSecret) {
+        if (configuredSecret != null && !configuredSecret.isBlank()) {
+            this.sessionHashSecret = configuredSecret.getBytes(StandardCharsets.UTF_8);
+        }
     }
 
     @Transactional
@@ -99,11 +110,14 @@ public class AuthSessionService {
 
     private String hashToken(String token) {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(token.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-256 is not available", exception);
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(sessionHashSecret, "HmacSHA256"));
+            byte[] digest = mac.doFinal(token.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(digest.length * 2);
+            for (byte value : digest) hex.append(String.format("%02x", value));
+            return hex.toString();
+        } catch (GeneralSecurityException exception) {
+            throw new IllegalStateException("Session token hashing is not available", exception);
         }
     }
 

@@ -77,7 +77,8 @@ export function useAPI(options?: UseAPIOptions) {
    */
   const requestWithRetry = useCallback(
     async <T,>(asyncFn: () => Promise<T>, maxRetries: number = retries): Promise<T | null> => {
-      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      const boundedRetries = Math.max(0, Math.min(5, Math.floor(Number.isFinite(maxRetries) ? maxRetries : retries)))
+      for (let attempt = 0; attempt <= boundedRetries; attempt++) {
         try {
           setState({ loading: true, error: null, retryCount: attempt })
           const result = await asyncFn()
@@ -85,7 +86,7 @@ export function useAPI(options?: UseAPIOptions) {
           onSuccess?.()
           return result
         } catch (error) {
-          if (!shouldRetry(error) || attempt === maxRetries) {
+          if (!shouldRetry(error) || attempt === boundedRetries) {
             const apiError = normalizeError(error)
             setState((prev) => ({
               ...prev,
@@ -187,12 +188,13 @@ export function useRetryableAPI(options?: UseAPIOptions & { shouldRetry?: (error
    */
   const retryableRequest = useCallback(
     async <T,>(asyncFn: () => Promise<T>, maxRetries: number = 3): Promise<T | null> => {
-      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      const boundedRetries = Math.max(0, Math.min(5, Math.floor(Number.isFinite(maxRetries) ? maxRetries : 3)))
+      for (let attempt = 0; attempt <= boundedRetries; attempt++) {
         try {
           return await asyncFn()
         } catch (error) {
           const shouldContinue = shouldRetry?.(error instanceof Error ? error : new Error(String(error)))
-          if (!shouldContinue || attempt === maxRetries) {
+          if (!shouldContinue || attempt === boundedRetries) {
             throw error
           }
           const delayMs = Math.min(1000 * Math.pow(2, attempt), 10000)

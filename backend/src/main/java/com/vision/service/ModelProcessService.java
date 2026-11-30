@@ -66,6 +66,9 @@ public class ModelProcessService {
 
     @Transactional
     public Map<String, Object> create(ModelProcessCreateRequest request, String requestedBy) {
+        if (request == null) {
+            throw new ApiException("VALIDATION_ERROR", "Model process information is required");
+        }
         validate(request.processId(), request.modelName(), request.automationName(), request.agentId(), request.pythonProjectPath());
         Map<String, Object> agent = repository.findAgent(request.agentId().trim());
         if (agent == null) throw new ApiException("AGENT_NOT_FOUND", "선택한 Agent를 찾을 수 없습니다.");
@@ -89,6 +92,9 @@ public class ModelProcessService {
 
     @Transactional
     public Map<String, Object> updateSettings(Long id, ModelProcessSettingsRequest request, String requestedBy) {
+        if (id == null || request == null) {
+            throw new ApiException("VALIDATION_ERROR", "Model process settings are required");
+        }
         validateIpAndPath(request.serverIp(), request.pythonProjectPath());
         ModelProcess process = repository.findById(id)
                 .filter(entity -> !"Y".equalsIgnoreCase(entity.getDataEndStatus()))
@@ -149,8 +155,17 @@ public class ModelProcessService {
         }).toList();
     }
 
-    private Map<String, Object> find(Long id) { return toProcess(repository.findProcess(id)); }
-    private Map<String, Object> findLatest(String area, String modelName) { return toProcess(repository.findLatestProcess(area.toUpperCase(), modelName)); }
+    private Map<String, Object> find(Long id) {
+        if (id == null) throw new ApiException("MODEL_NOT_FOUND", "The model process was not found");
+        return toProcess(repository.findProcess(id));
+    }
+
+    private Map<String, Object> findLatest(String area, String modelName) {
+        if (area == null || area.isBlank() || modelName == null || modelName.isBlank()) {
+            throw new ApiException("MODEL_NOT_FOUND", "The model process was not found");
+        }
+        return toProcess(repository.findLatestProcess(area.toUpperCase(Locale.ROOT), modelName));
+    }
 
     private ModelCommand enqueueCommand(Long id, String action) {
         String commandType = action == null ? "" : action.trim().toUpperCase(Locale.ROOT);
@@ -190,6 +205,9 @@ public class ModelProcessService {
         eventLogRepository.save(event);
     }
     private Map<String, Object> toProcess(Map<String, Object> row) {
+        if (row == null || row.get("modelProcessId") == null) {
+            throw new ApiException("MODEL_NOT_FOUND", "The model process was not found");
+        }
         String processAreaCode = (String) row.get("processAreaCode");
         String processName = (String) row.get("processName");
         Map<String, Object> item = new LinkedHashMap<>();

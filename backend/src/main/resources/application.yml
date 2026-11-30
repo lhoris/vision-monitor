@@ -48,6 +48,8 @@ mybatis:
   mapper-locations: classpath:/mapper/**/*.xml
 
 vision:
+  auth:
+    session-hash-secret: ${AUTH_SESSION_HASH_SECRET:}
   alarm:
     email:
       from: ${SMTP_FROM:pd0a5661@posco.com}

@@ -26,7 +26,8 @@ public class RecordingController {
             @RequestParam int afterSeconds
     ) {
         if (eventId == null || eventId <= 0 || cameraId == null || cameraId <= 0
-                || beforeSeconds < 0 || afterSeconds < 0 || from.isBlank() || to.isBlank()) {
+                || beforeSeconds < 0 || afterSeconds < 0 || from == null || to == null
+                || from.isBlank() || to.isBlank()) {
             throw new ApiException("VALIDATION_ERROR", "Recording clip request is invalid");
         }
         throw new ApiException("RECORDING_UNAVAILABLE", "Alarm recording clip service is not configured");

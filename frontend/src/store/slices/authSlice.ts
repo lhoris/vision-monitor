@@ -63,6 +63,7 @@ function readStoredUser(): User | null {
         }
       }
     } catch {
+      console.warn('Stored authentication data was invalid; clearing it')
       removeStoredAuth()
       return null
     }
@@ -156,6 +157,7 @@ export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
   try {
     await authService.logout()
   } catch {
+    console.warn('Server logout failed; completing local sign-out')
     // Local sign-out must still complete when the server is unreachable.
   } finally {
     removeStoredAuth()

@@ -61,6 +61,7 @@ public class AuthService {
     private final AlarmRuleRepository alarmRuleRepository;
     private final UserAlertPreferenceRepository userAlertPreferenceRepository;
     private final AlarmIngressService alarmIngressService;
+    private final LoginAttemptGuard loginAttemptGuard = new LoginAttemptGuard();
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Autowired
@@ -129,9 +130,15 @@ public class AuthService {
         if (username == null) {
             throw authFailed();
         }
+        loginAttemptGuard.assertAllowed(username);
 
-        UserAccount user = userRepository.findByUsernameIgnoreCase(username)
-                .orElseThrow(this::usernameNotFound);
+        UserAccount user;
+        try {
+            user = userRepository.findByUsernameIgnoreCase(username).orElseThrow(this::usernameNotFound);
+        } catch (ApiException exception) {
+            loginAttemptGuard.recordFailure(username);
+            throw exception;
+        }
         validateLoginAccount(user);
         boolean passwordChangeRequired = user.getPasswordHash() == null || user.getPasswordHash().isBlank();
         if (!passwordChangeRequired) {
@@ -140,7 +147,10 @@ public class AuthService {
                     && passwordEncoder.matches(password, user.getPasswordHash());
             boolean legacyUsernamePassword = LEGACY_FOUNDATION_PASSWORD_HASH.equals(user.getPasswordHash())
                     && username.equals(password);
-            if (!passwordMatches && !legacyUsernamePassword) throw passwordMismatch();
+            if (!passwordMatches && !legacyUsernamePassword) {
+                loginAttemptGuard.recordFailure(username);
+                throw passwordMismatch();
+            }
             if (legacyUsernamePassword) {
                 user.setPasswordHash(passwordEncoder.encode(username));
                 userRepository.save(user);
@@ -148,6 +158,7 @@ public class AuthService {
         }
 
         user.setRole(isAdministrator(user) ? "ADMIN" : "USER");
+        loginAttemptGuard.recordSuccess(username);
 
         return new LoginResponse(AuthenticatedUserDto.from(user), sessionService.createSession(user), passwordChangeRequired);
     }

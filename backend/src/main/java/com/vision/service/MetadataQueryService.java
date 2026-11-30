@@ -1,6 +1,7 @@
 package com.vision.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vision.dto.MetadataQueryExecuteRequest;
 import com.vision.dto.MetadataQueryResultDto;
@@ -79,7 +80,7 @@ public class MetadataQueryService {
         if (json == null || json.isBlank()) return List.of();
         try {
             return objectMapper.readValue(json, new TypeReference<>() { });
-        } catch (Exception error) {
+        } catch (JsonProcessingException error) {
             throw new ApiException("METADATA_QUERY_INVALID", "The metadata query schema is invalid");
         }
     }

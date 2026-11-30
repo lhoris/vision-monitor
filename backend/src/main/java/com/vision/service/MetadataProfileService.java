@@ -1,6 +1,7 @@
 package com.vision.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.vision.dto.MetadataProfileSaveRequest;
 import com.vision.exception.ApiException;
 import lombok.RequiredArgsConstructor;
@@ -129,7 +130,7 @@ public class MetadataProfileService {
         String options;
         try {
             options = objectMapper.writeValueAsString(section.mapping() == null ? Map.of() : section.mapping());
-        } catch (Exception error) {
+        } catch (JsonProcessingException error) {
             throw new ApiException("METADATA_PROFILE_INVALID", "Metadata section mapping is invalid");
         }
         Long queryId = findQueryId(section.queryId());
@@ -170,6 +171,8 @@ public class MetadataProfileService {
     private Object parseOptions(String json) {
         if (json == null || json.isBlank()) return Map.of();
         try { return objectMapper.readValue(json, Object.class); }
-        catch (Exception error) { return Map.of(); }
+        catch (JsonProcessingException error) {
+            throw new ApiException("METADATA_PROFILE_INVALID", "Stored metadata section options are invalid");
+        }
     }
 }

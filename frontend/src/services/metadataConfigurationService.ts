@@ -16,6 +16,7 @@ export async function getMetadataProfile(userId: string, sourceId: string): Prom
       }
     }
   } catch {
+    console.warn('Metadata profile unavailable; using the default profile')
     // A missing profile uses the structural default until it is first saved to the database.
   }
   return createDefaultMetadataProfile(userId, sourceId)

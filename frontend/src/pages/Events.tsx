@@ -67,6 +67,7 @@ export function Events() {
       ) as Record<string, Record<string, { acknowledged: boolean }>>;
       return Boolean(saved[currentUserKey]?.[event.id]?.acknowledged);
     } catch {
+      console.warn("Could not read the local alarm acknowledgement cache")
       return false;
     }
   };
@@ -174,6 +175,7 @@ export function Events() {
       await dispatch(acknowledgePersistedAlarm(event.id)).unwrap();
       await dispatch(fetchAlarmHistory()).unwrap();
     } catch {
+      console.warn("Could not persist the local alarm acknowledgement cache")
       // Realtime/mock events may not have a persisted alarm log yet.
     }
     const raw = localStorage.getItem("alarmAcknowledgements");
@@ -215,6 +217,7 @@ export function Events() {
           localStorage.setItem("alarmAcknowledgements", JSON.stringify(saved));
         }
       } catch {
+        console.warn("Could not clear the local alarm acknowledgement cache")
         // A malformed local cache must not hide a successful server update.
       }
       await dispatch(fetchAlarmHistory()).unwrap();

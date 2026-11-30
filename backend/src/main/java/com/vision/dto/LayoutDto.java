@@ -1,5 +1,6 @@
 package com.vision.dto;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -105,7 +106,7 @@ public class LayoutDto {
         }
         try {
             return MAPPER.readTree(json);
-        } catch (Exception exception) {
+        } catch (JacksonException exception) {
             return null;
         }
     }
@@ -116,7 +117,7 @@ public class LayoutDto {
         }
         try {
             return MAPPER.writeValueAsString(json);
-        } catch (Exception exception) {
+        } catch (JacksonException exception) {
             throw new IllegalArgumentException("Invalid layout JSON", exception);
         }
     }

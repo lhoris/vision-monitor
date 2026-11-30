@@ -145,10 +145,12 @@ public class MetadataQueryAdminService {
     private ApiException notFound() { return new ApiException("METADATA_QUERY_NOT_FOUND", "The query was not found."); }
 
     private MetadataQueryAdminDto toDto(java.sql.ResultSet rs) throws java.sql.SQLException {
+        java.sql.Timestamp updatedTimestamp = rs.getTimestamp("LAST_UPDATED_TIMESTAMP");
         return new MetadataQueryAdminDto(rs.getLong("METADATA_QUERY_ID"), rs.getString("QUERY_CODE"), rs.getString("QUERY_NAME"),
                 rs.getString("QUERY_DESCRIPTION"), rs.getString("SQL_TEXT"), rs.getString("PARAMETER_SCHEMA"),
                 rs.getString("RESULT_SCHEMA"), rs.getInt("QUERY_TIMEOUT_SEC"), "Y".equals(rs.getString("USE_STATUS")),
-                "Y".equals(rs.getString("DATA_END_STATUS")), rs.getLong("REFERENCE_COUNT"), rs.getTimestamp("LAST_UPDATED_TIMESTAMP").toLocalDateTime());
+                "Y".equals(rs.getString("DATA_END_STATUS")), rs.getLong("REFERENCE_COUNT"),
+                updatedTimestamp == null ? null : updatedTimestamp.toLocalDateTime());
     }
 
     private record NormalizedQuery(String queryCode, String name, String description, String sql, String parameters,

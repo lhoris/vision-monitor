@@ -2,6 +2,7 @@ package com.vision.dto;
 
 import com.vision.entity.AlarmLog;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.time.ZoneOffset;
@@ -29,7 +30,7 @@ public record AlarmLogDto(
             try {
                 Map<String, Object> rawMetadata = OBJECT_MAPPER.readValue(alarmLog.getContext(), new TypeReference<Map<String, Object>>() { });
                 rawMetadata.forEach((key, value) -> metadata.put(key, PrivacyMasking.alarmVariable(key, value)));
-            } catch (Exception ignored) {
+            } catch (JsonProcessingException malformedJson) {
                 for (String entry : alarmLog.getContext().split(";")) {
                     String[] pair = entry.split("=", 2);
                     if (pair.length == 2) metadata.put(pair[0], PrivacyMasking.alarmVariable(pair[0], pair[1]));
@@ -45,7 +46,7 @@ public record AlarmLogDto(
                 alarmLog.getAlarmType(),
                 alarmLog.getSeverity(),
                 PrivacyMasking.alarmMessage(alarmLog.getMessage()),
-                alarmLog.getOccurredTimestamp().toInstant(ZoneOffset.UTC).toString(),
+                alarmLog.getOccurredTimestamp() == null ? null : alarmLog.getOccurredTimestamp().toInstant(ZoneOffset.UTC).toString(),
                 "Y".equalsIgnoreCase(alarmLog.getAcknowledgedStatus()),
                 metadata
         );
