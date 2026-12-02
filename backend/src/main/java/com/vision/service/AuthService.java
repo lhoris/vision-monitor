@@ -61,7 +61,7 @@ public class AuthService {
     private final AlarmRuleRepository alarmRuleRepository;
     private final UserAlertPreferenceRepository userAlertPreferenceRepository;
     private final AlarmIngressService alarmIngressService;
-    private final LoginAttemptGuard loginAttemptGuard = new LoginAttemptGuard();
+    private final LoginAttemptGuard loginAttemptGuard;
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Autowired
@@ -74,7 +74,8 @@ public class AuthService {
             AlarmLogRepository alarmLogRepository,
             AlarmRuleRepository alarmRuleRepository,
             UserAlertPreferenceRepository userAlertPreferenceRepository,
-            AlarmIngressService alarmIngressService
+            AlarmIngressService alarmIngressService,
+            LoginAttemptGuard loginAttemptGuard
     ) {
         this.userRepository = userRepository;
         this.authorizationRepository = authorizationRepository;
@@ -85,6 +86,23 @@ public class AuthService {
         this.alarmRuleRepository = alarmRuleRepository;
         this.userAlertPreferenceRepository = userAlertPreferenceRepository;
         this.alarmIngressService = alarmIngressService;
+        this.loginAttemptGuard = loginAttemptGuard;
+    }
+
+    public AuthService(
+            UserAccountRepository userRepository,
+            AuthorizationRepository authorizationRepository,
+            UserAuthorizationRepository userAuthorizationRepository,
+            AuthSessionService sessionService,
+            AlarmEventPublisher alarmEventPublisher,
+            AlarmLogRepository alarmLogRepository,
+            AlarmRuleRepository alarmRuleRepository,
+            UserAlertPreferenceRepository userAlertPreferenceRepository,
+            AlarmIngressService alarmIngressService
+    ) {
+        this(userRepository, authorizationRepository, userAuthorizationRepository, sessionService,
+                alarmEventPublisher, alarmLogRepository, alarmRuleRepository,
+                userAlertPreferenceRepository, alarmIngressService, new LoginAttemptGuard());
     }
 
     public AuthService(
@@ -95,7 +113,7 @@ public class AuthService {
             AlarmEventPublisher alarmEventPublisher
     ) {
         this(userRepository, authorizationRepository, userAuthorizationRepository, sessionService,
-                alarmEventPublisher, null, null, null, null);
+                alarmEventPublisher, null, null, null, null, new LoginAttemptGuard());
     }
 
     public AuthService(
@@ -107,7 +125,7 @@ public class AuthService {
             AlarmLogRepository alarmLogRepository
     ) {
         this(userRepository, authorizationRepository, userAuthorizationRepository, sessionService,
-                alarmEventPublisher, alarmLogRepository, null, null, null);
+                alarmEventPublisher, alarmLogRepository, null, null, null, new LoginAttemptGuard());
     }
 
     public AuthService(
@@ -118,7 +136,7 @@ public class AuthService {
     ) {
         this(userRepository, authorizationRepository, userAuthorizationRepository,
                 new AuthSessionService(userRepository, authorizationRepository, userAuthorizationRepository, authSessionRepository),
-                null, null, null, null, null);
+                null, null, null, null, null, new LoginAttemptGuard());
     }
 
     // 로그인 시 영속 세션을 생성하고 레거시 비밀번호 해시를 갱신할 수 있으므로

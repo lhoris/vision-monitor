@@ -7,6 +7,7 @@ import com.vision.repository.AuthSessionRepository;
 import com.vision.repository.AuthorizationRepository;
 import com.vision.repository.UserAuthorizationRepository;
 import com.vision.repository.UserAccountRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,8 +21,9 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Optional;
+import javax.crypto.SecretKey;
 
-/** Persistent bearer sessions. Restarting the API does not invalidate active sessions. */
+/** Persistent bearer sessions. Configure AUTH_SESSION_HASH_SECRET to preserve sessions across restarts. */
 @Service
 public class AuthSessionService {
 
@@ -32,7 +34,22 @@ public class AuthSessionService {
     private final UserAuthorizationRepository userAuthorizationRepository;
     private final AuthSessionRepository sessionRepository;
     private final SecureRandom secureRandom = new SecureRandom();
-    private volatile byte[] sessionHashSecret;
+    private final SecretKey sessionHashKey;
+
+    @Autowired
+    public AuthSessionService(
+            UserAccountRepository userRepository,
+            AuthorizationRepository authorizationRepository,
+            UserAuthorizationRepository userAuthorizationRepository,
+            AuthSessionRepository sessionRepository,
+            @Value("${vision.auth.session-hash-secret:}") String configuredSecret
+    ) {
+        this.userRepository = userRepository;
+        this.authorizationRepository = authorizationRepository;
+        this.userAuthorizationRepository = userAuthorizationRepository;
+        this.sessionRepository = sessionRepository;
+        this.sessionHashKey = createSessionHashKey(configuredSecret);
+    }
 
     public AuthSessionService(
             UserAccountRepository userRepository,
@@ -40,19 +57,17 @@ public class AuthSessionService {
             UserAuthorizationRepository userAuthorizationRepository,
             AuthSessionRepository sessionRepository
     ) {
-        this.userRepository = userRepository;
-        this.authorizationRepository = authorizationRepository;
-        this.userAuthorizationRepository = userAuthorizationRepository;
-        this.sessionRepository = sessionRepository;
-        this.sessionHashSecret = new byte[32];
-        secureRandom.nextBytes(this.sessionHashSecret);
+        this(userRepository, authorizationRepository, userAuthorizationRepository, sessionRepository, "");
     }
 
-    @Value("${vision.auth.session-hash-secret:}")
-    void configureSessionHashSecret(String configuredSecret) {
-        if (configuredSecret != null && !configuredSecret.isBlank()) {
-            this.sessionHashSecret = configuredSecret.getBytes(StandardCharsets.UTF_8);
+    private SecretKey createSessionHashKey(String configuredSecret) {
+        byte[] secret = configuredSecret == null || configuredSecret.isBlank()
+                ? new byte[32]
+                : configuredSecret.getBytes(StandardCharsets.UTF_8);
+        if (configuredSecret == null || configuredSecret.isBlank()) {
+            secureRandom.nextBytes(secret);
         }
+        return new SecretKeySpec(secret, "HmacSHA256");
     }
 
     @Transactional
@@ -111,7 +126,7 @@ public class AuthSessionService {
     private String hashToken(String token) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(sessionHashSecret, "HmacSHA256"));
+            mac.init(sessionHashKey);
             byte[] digest = mac.doFinal(token.getBytes(StandardCharsets.UTF_8));
             StringBuilder hex = new StringBuilder(digest.length * 2);
             for (byte value : digest) hex.append(String.format("%02x", value));

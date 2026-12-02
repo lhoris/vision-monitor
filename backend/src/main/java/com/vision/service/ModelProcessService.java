@@ -95,13 +95,18 @@ public class ModelProcessService {
         if (id == null || request == null) {
             throw new ApiException("VALIDATION_ERROR", "Model process settings are required");
         }
-        validateIpAndPath(request.serverIp(), request.pythonProjectPath());
+        String serverIp = request.serverIp();
+        String pythonProjectPath = request.pythonProjectPath();
+        if (serverIp == null || serverIp.isBlank() || pythonProjectPath == null || pythonProjectPath.isBlank()) {
+            throw new ApiException("VALIDATION_ERROR", "A valid server IP and Python project path are required");
+        }
+        validateIpAndPath(serverIp, pythonProjectPath);
         ModelProcess process = repository.findById(id)
                 .filter(entity -> !"Y".equalsIgnoreCase(entity.getDataEndStatus()))
                 .orElseThrow(() -> new ApiException("MODEL_NOT_FOUND", "Model process was not found"));
         String previousSettings = "serverIp=" + process.getServerIp() + ", pythonProjectPath=" + process.getPythonProjectPath();
-        process.setServerIp(request.serverIp().trim());
-        process.setPythonProjectPath(request.pythonProjectPath().trim());
+        process.setServerIp(serverIp.trim());
+        process.setPythonProjectPath(pythonProjectPath.trim());
         repository.save(process);
         recordEvent(process.getId(), "INFO", "MODEL_SETTINGS_CHANGED", "모델 프로세스 설정을 변경했습니다.",
                 previousSettings + " -> serverIp=" + process.getServerIp() + ", pythonProjectPath=" + process.getPythonProjectPath(), requestedBy);

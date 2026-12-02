@@ -27,7 +27,10 @@ class FlywayMigrationScriptsTest {
     void migrationsDoNotDependOnLegacyLowercaseTables() throws IOException {
         try (Stream<Path> paths = Files.list(MIGRATION_DIR)) {
             String violations = paths
-                    .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".sql"))
+                    .filter(path -> {
+                        Path fileName = Objects.requireNonNull(path.getFileName(), "migration file name must not be null");
+                        return fileName.toString().toLowerCase(Locale.ROOT).endsWith(".sql");
+                    })
                     .flatMap(path -> legacyViolations(path).stream())
                     .reduce("", (left, right) -> left + right + System.lineSeparator());
 

@@ -4,8 +4,8 @@ import com.vision.dto.LoginRequest;
 import com.vision.dto.LoginResponse;
 import com.vision.dto.ChangePasswordRequest;
 import com.vision.service.AuthService;
+import com.vision.service.LoginAttemptGuard;
 import com.vision.util.ApiResponse;
-import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,13 +27,24 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/auth")
-@RequiredArgsConstructor
 public class AuthController {
 
     private final AuthService authService;
+    private final LoginAttemptGuard loginAttemptGuard;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AuthController(AuthService authService, LoginAttemptGuard loginAttemptGuard) {
+        this.authService = authService;
+        this.loginAttemptGuard = loginAttemptGuard;
+    }
+
+    public AuthController(AuthService authService) {
+        this(authService, new LoginAttemptGuard());
+    }
 
     @PostMapping("/login")
     public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+        loginAttemptGuard.assertAllowed(request.username());
         return ApiResponse.success(authService.login(request));
     }
 

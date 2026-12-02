@@ -1,6 +1,7 @@
 package com.vision.service;
 
 import com.vision.exception.ApiException;
+import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -8,6 +9,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Bounds repeated failed login attempts in a single application instance. */
+@Component
 public class LoginAttemptGuard {
     private static final int MAX_FAILURES = 5;
     private static final Duration LOCK_DURATION = Duration.ofMinutes(1);

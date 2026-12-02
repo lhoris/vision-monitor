@@ -39,9 +39,21 @@ public final class PrivacyMasking {
 
     public static String alarmMessage(String value) {
         if (value == null || value.isBlank()) return value;
-        String masked = NAME_LABEL.matcher(value).replaceAll(match -> match.group(1) + name(match.group(2).trim()));
-        masked = PHONE_LABEL.matcher(masked).replaceAll(match -> match.group(1) + phone(match.group(2).trim()));
-        return EMAIL_LABEL.matcher(masked).replaceAll(match -> match.group(1) + email(match.group(2).trim()));
+        String masked = NAME_LABEL.matcher(value).replaceAll(match -> {
+            String label = Objects.requireNonNull(match.group(1));
+            String rawValue = Objects.requireNonNull(match.group(2));
+            return label + name(rawValue.trim());
+        });
+        masked = PHONE_LABEL.matcher(masked).replaceAll(match -> {
+            String label = Objects.requireNonNull(match.group(1));
+            String rawValue = Objects.requireNonNull(match.group(2));
+            return label + phone(rawValue.trim());
+        });
+        return EMAIL_LABEL.matcher(masked).replaceAll(match -> {
+            String label = Objects.requireNonNull(match.group(1));
+            String rawValue = Objects.requireNonNull(match.group(2));
+            return label + email(rawValue.trim());
+        });
     }
 
     public static Object alarmVariable(String key, Object value) {
