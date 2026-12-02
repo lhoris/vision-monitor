@@ -1,5 +1,6 @@
 package com.vision.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vision.entity.AlarmRequest;
@@ -37,7 +38,7 @@ public class AlarmTemplateRenderer {
         if (request.getContext() != null && !request.getContext().isBlank()) {
             try {
                 values.putAll(maskVariables(objectMapper.readValue(request.getContext(), new TypeReference<Map<String, Object>>() { })));
-            } catch (Exception ignored) {
+            } catch (JsonProcessingException malformedJson) {
                 for (String entry : request.getContext().split(";")) {
                     String[] pair = entry.split("=", 2);
                     if (pair.length == 2) values.put(pair[0], PrivacyMasking.alarmVariable(pair[0], pair[1]));

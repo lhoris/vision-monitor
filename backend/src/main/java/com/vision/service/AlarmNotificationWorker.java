@@ -7,10 +7,12 @@ import com.vision.repository.AlarmLogRepository;
 import com.vision.repository.UserAccountRepository;
 import com.vision.sse.AlarmEventPublisher;
 import com.vision.util.PrivacyMasking;
+import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -58,7 +60,7 @@ public class AlarmNotificationWorker {
                 helper.setText(body == null ? "" : body, body != null && body.matches("(?s).*<\\/?[a-zA-Z][^>]*>.*"));
                 mailSender.send(message);
                 alarmLogRepository.markEmailSent(alarm.getId());
-            } catch (Exception exception) {
+            } catch (MessagingException | MailException exception) {
                 log.warn("이메일 알람 전송에 실패했습니다. alarmLogId={}", alarm.getId(), exception);
                 alarmLogRepository.markEmailFailed(alarm.getId());
             }
