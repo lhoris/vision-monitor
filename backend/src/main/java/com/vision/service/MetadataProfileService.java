@@ -3,7 +3,11 @@ package com.vision.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.vision.dto.MetadataProfileSaveRequest;
+import com.vision.entity.MetadataProfile;
+import com.vision.entity.MetadataSection;
 import com.vision.exception.ApiException;
+import com.vision.repository.MetadataProfileRepository;
+import com.vision.repository.MetadataSectionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -19,8 +23,11 @@ import java.math.RoundingMode;
 @Service
 @RequiredArgsConstructor
 public class MetadataProfileService {
+    private static final String ACTIVE = "N";
     private final NamedParameterJdbcTemplate jdbc;
     private final ObjectMapper objectMapper;
+    private final MetadataProfileRepository metadataProfileRepository;
+    private final MetadataSectionRepository metadataSectionRepository;
 
     @Transactional(readOnly = true)
     public Map<String, Object> get(Long sourceId) {
@@ -69,46 +76,43 @@ public class MetadataProfileService {
 
     @Transactional
     public Map<String, Object> save(Long sourceId, MetadataProfileSaveRequest request) {
-        Long profileId = jdbc.query("""
-                SELECT METADATA_PROFILE_ID
-                FROM TB_M26_VIDEO_METADATA_PROFILE
-                WHERE VIDEO_SOURCE_ID = :sourceId AND USE_STATUS = 'Y' AND DATA_END_STATUS = 'N'
-                ORDER BY DEFAULT_STATUS DESC, METADATA_PROFILE_ID
-                LIMIT 1
-                """, Map.of("sourceId", sourceId), rows -> {
-            return rows.next() ? rows.getLong("METADATA_PROFILE_ID") : null;
-        });
-        if (profileId == null) {
-            jdbc.update("""
-                    INSERT INTO TB_M26_VIDEO_METADATA_PROFILE (
-                        CREATED_OBJECT_TYPE, CREATED_OBJECT_ID, CREATED_PROGRAM_ID,
-                        LAST_UPDATED_OBJECT_TYPE, LAST_UPDATED_OBJECT_ID, LAST_UPDATED_PROGRAM_ID,
-                        VIDEO_SOURCE_ID, PROFILE_NAME, DEFAULT_STATUS, USE_STATUS, DATA_END_STATUS
-                    ) VALUES ('U', :objectId, :programId, 'U', :objectId, :programId,
-                              :sourceId, :profileName, 'N', 'Y', 'N')
-                    """, Map.of("objectId", String.valueOf(sourceId), "programId", "METADATA_PROFILE_API",
-                            "sourceId", sourceId, "profileName", "Video Source " + sourceId + " Metadata"));
-            profileId = jdbc.queryForObject("""
-                    SELECT METADATA_PROFILE_ID FROM TB_M26_VIDEO_METADATA_PROFILE
-                    WHERE VIDEO_SOURCE_ID = :sourceId AND USE_STATUS = 'Y' AND DATA_END_STATUS = 'N'
-                    ORDER BY METADATA_PROFILE_ID DESC LIMIT 1
-                    """, Map.of("sourceId", sourceId), Long.class);
-        }
+        MetadataProfile profile = metadataProfileRepository
+                .findFirstByVideoSourceIdAndUseStatusAndDataEndStatusOrderByDefaultStatusDescIdAsc(sourceId, "Y", ACTIVE)
+                .orElseGet(() -> newProfile(sourceId));
+        Long profileId = metadataProfileRepository.save(profile).getId();
 
         List<MetadataProfileSaveRequest.MetadataSectionRequest> sections = request == null || request.sections() == null
                 ? List.of() : request.sections();
-        jdbc.update("""
-                UPDATE TB_M26_VIDEO_METADATA_SECTION
-                SET DATA_END_STATUS = 'Y', DATA_END_OBJECT_TYPE = 'U', DATA_END_OBJECT_ID = :objectId,
-                    DATA_END_PROGRAM_ID = :programId, DATA_END_TIMESTAMP = CURRENT_TIMESTAMP()
-                WHERE METADATA_PROFILE_ID = :profileId AND DATA_END_STATUS = 'N'
-                """, Map.of("profileId", profileId, "objectId", String.valueOf(sourceId), "programId", "METADATA_PROFILE_API"));
+        List<MetadataSection> activeSections = metadataSectionRepository
+                .findAllByMetadataProfileIdAndDataEndStatusOrderBySortOrderAscIdAsc(profileId, ACTIVE);
+        activeSections.forEach(section -> endSection(section, sourceId));
+        metadataSectionRepository.saveAll(activeSections);
 
         for (int index = 0; index < sections.size(); index++) {
             MetadataProfileSaveRequest.MetadataSectionRequest section = sections.get(index);
             insertSection(profileId, sourceId, section, index);
         }
         return get(sourceId);
+    }
+
+    private MetadataProfile newProfile(Long sourceId) {
+        MetadataProfile profile = new MetadataProfile();
+        profile.setVideoSourceId(sourceId);
+        profile.setProfileName("Video Source " + sourceId + " Metadata");
+        profile.setDefaultStatus("N");
+        profile.setUseStatus("Y");
+        profile.setCreatedObjectType("U");
+        profile.setCreatedObjectId(String.valueOf(sourceId));
+        profile.setCreatedProgramId("METADATA_PROFILE_API");
+        return profile;
+    }
+
+    private void endSection(MetadataSection section, Long sourceId) {
+        section.setDataEndStatus("Y");
+        section.setDataEndObjectType("U");
+        section.setDataEndObjectId(String.valueOf(sourceId));
+        section.setDataEndProgramId("METADATA_PROFILE_API");
+        section.setDataEndTimestamp(java.time.LocalDateTime.now());
     }
 
     private void insertSection(Long profileId, Long sourceId,
@@ -142,32 +146,22 @@ public class MetadataProfileService {
             throw new ApiException("METADATA_PROFILE_INVALID", "Metadata section mapping is invalid");
         }
         Long queryId = findQueryId(queryCode);
-        jdbc.update("""
-                INSERT INTO TB_M26_VIDEO_METADATA_SECTION (
-                    CREATED_OBJECT_TYPE, CREATED_OBJECT_ID, CREATED_PROGRAM_ID,
-                    LAST_UPDATED_OBJECT_TYPE, LAST_UPDATED_OBJECT_ID, LAST_UPDATED_PROGRAM_ID,
-                    METADATA_PROFILE_ID, SECTION_CODE, SECTION_TITLE, SECTION_TYPE,
-                    TEXT_DISPLAY_MODE, SORT_ORDER, VISIBLE_STATUS, METADATA_QUERY_ID,
-                    REFRESH_INTERVAL_SEC, DEFAULT_TEXT, SECTION_OPTIONS, DATA_END_STATUS
-                ) VALUES (
-                    'U', :objectId, :programId, 'U', :objectId, :programId,
-                    :profileId, :sectionCode, :title, :type, :textDisplayMode, :sortOrder,
-                    :visibleStatus, :queryId, :interval, :defaultText, :options, 'N'
-                )
-                """, new org.springframework.jdbc.core.namedparam.MapSqlParameterSource()
-                .addValue("objectId", String.valueOf(sourceId))
-                .addValue("programId", "METADATA_PROFILE_API")
-                .addValue("profileId", profileId)
-                .addValue("sectionCode", sectionId)
-                .addValue("title", sectionTitle)
-                .addValue("type", type)
-                .addValue("textDisplayMode", "LABEL_VALUE".equalsIgnoreCase(section.textDisplayMode()) ? "LABEL_VALUE" : "FREE")
-                .addValue("sortOrder", section.order() == null ? index : section.order())
-                .addValue("visibleStatus", Boolean.FALSE.equals(section.visible()) ? "N" : "Y")
-                .addValue("queryId", queryId)
-                .addValue("interval", interval)
-                .addValue("defaultText", section.defaultText())
-                .addValue("options", options));
+        MetadataSection metadataSection = new MetadataSection();
+        metadataSection.setMetadataProfileId(profileId);
+        metadataSection.setSectionCode(sectionId);
+        metadataSection.setSectionTitle(sectionTitle);
+        metadataSection.setSectionType(type);
+        metadataSection.setTextDisplayMode("LABEL_VALUE".equalsIgnoreCase(section.textDisplayMode()) ? "LABEL_VALUE" : "FREE");
+        metadataSection.setSortOrder(section.order() == null ? index : section.order());
+        metadataSection.setVisibleStatus(Boolean.FALSE.equals(section.visible()) ? "N" : "Y");
+        metadataSection.setMetadataQueryId(queryId);
+        metadataSection.setRefreshIntervalSec(interval);
+        metadataSection.setDefaultText(section.defaultText());
+        metadataSection.setSectionOptions(options);
+        metadataSection.setCreatedObjectType("U");
+        metadataSection.setCreatedObjectId(String.valueOf(sourceId));
+        metadataSection.setCreatedProgramId("METADATA_PROFILE_API");
+        metadataSectionRepository.save(metadataSection);
     }
 
     private Long findQueryId(String queryCode) {
