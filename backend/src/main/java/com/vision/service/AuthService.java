@@ -34,6 +34,7 @@ import java.util.Locale;
 import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 
@@ -347,10 +348,7 @@ public class AuthService {
     private String resolveRole(UserAccount user) {
         if (authorizationRepository == null || userAuthorizationRepository == null || user.getId() == null) {
             String role = user.getRole() == null ? "USER" : user.getRole().toUpperCase(Locale.ROOT);
-            return switch (role) {
-                case "ADMIN", "MANAGER", "USER" -> role;
-                default -> "USER";
-            };
+            return Set.of("ADMIN", "MANAGER", "USER").contains(role) ? role : "USER";
         }
         var roleCodes = userAuthorizationRepository.findAllByUserIdAndDataEndStatus(user.getId(), "N").stream()
                 .map(link -> authorizationRepository.findById(link.getAuthId()).orElse(null))
@@ -381,14 +379,23 @@ public class AuthService {
         }
 
         String accountStatus = normalizeStatus(user.getAccountStatus(), ACTIVE);
-        switch (accountStatus) {
-            case PENDING -> throw new ApiException("ACCOUNT_PENDING", "관리자 승인 대기 중인 계정입니다.");
-            case REJECTED -> throw new ApiException("ACCOUNT_REJECTED", rejectionMessage(user));
-            case INACTIVE -> throw new ApiException("ACCOUNT_INACTIVE", "비활성화된 계정입니다.");
-            case LOCKED -> throw new ApiException("ACCOUNT_LOCKED", "잠긴 계정입니다.");
-            case DISABLED -> throw new ApiException("ACCOUNT_DISABLED", "사용 중지된 계정입니다.");
-            case ACTIVE -> { }
-            default -> throw new ApiException("ACCOUNT_INACTIVE", "현재 로그인할 수 없는 계정 상태입니다.");
+        if (PENDING.equals(accountStatus)) {
+            throw new ApiException("ACCOUNT_PENDING", "관리자 승인 대기 중인 계정입니다.");
+        }
+        if (REJECTED.equals(accountStatus)) {
+            throw new ApiException("ACCOUNT_REJECTED", rejectionMessage(user));
+        }
+        if (INACTIVE.equals(accountStatus)) {
+            throw new ApiException("ACCOUNT_INACTIVE", "비활성화된 계정입니다.");
+        }
+        if (LOCKED.equals(accountStatus)) {
+            throw new ApiException("ACCOUNT_LOCKED", "잠긴 계정입니다.");
+        }
+        if (DISABLED.equals(accountStatus)) {
+            throw new ApiException("ACCOUNT_DISABLED", "사용 중지된 계정입니다.");
+        }
+        if (!ACTIVE.equals(accountStatus)) {
+            throw new ApiException("ACCOUNT_INACTIVE", "현재 로그인할 수 없는 계정 상태입니다.");
         }
 
         String employmentStatus = normalizeStatus(user.getEmploymentStatus(), EMPLOYED);

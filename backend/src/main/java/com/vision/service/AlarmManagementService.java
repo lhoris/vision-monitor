@@ -118,22 +118,29 @@ public class AlarmManagementService {
     @Transactional
     public AlarmManagementDto.TypePolicy createType(String actorUsername, AlarmManagementDto.TypePolicyCreate request) {
         requireAdmin(actorUsername);
-        if (request == null || request.code() == null || request.code().isBlank() || request.name() == null || request.name().isBlank()
-                || !isCategory(request.category()) || !isAckScope(request.acknowledgementScope())) {
+        if (request == null) {
             throw new ApiException("VALIDATION_ERROR", "알람 기준 입력값이 올바르지 않습니다.");
         }
-        String code = request.code().trim();
+        String requestedCode = request.code();
+        String requestedName = request.name();
+        String requestedCategory = request.category();
+        String requestedAcknowledgementScope = request.acknowledgementScope();
+        if (requestedCode == null || requestedCode.isBlank() || requestedName == null || requestedName.isBlank()
+                || !isCategory(requestedCategory) || !isAckScope(requestedAcknowledgementScope)) {
+            throw new ApiException("VALIDATION_ERROR", "알람 기준 입력값이 올바르지 않습니다.");
+        }
+        String code = requestedCode.trim();
         if (alarmRuleRepository.existsByCodeIgnoreCaseAndDataEndStatus(code, ACTIVE)) {
             throw new ApiException("DUPLICATE_ALARM_CODE", "이미 등록된 알람 코드입니다.");
         }
         AlarmRule rule = new AlarmRule();
         rule.setCode(code);
-        rule.setName(request.name().trim());
+        rule.setName(requestedName.trim());
         rule.setNameKo(request.nameKo());
         rule.setNameEn(request.nameEn());
         rule.setDescription(request.description());
-        rule.setCategory(request.category());
-        rule.setAcknowledgementScope(request.acknowledgementScope());
+        rule.setCategory(requestedCategory);
+        rule.setAcknowledgementScope(requestedAcknowledgementScope);
         rule.setAppMessageTemplate(request.appMessageTemplate());
         rule.setEmailSubjectTemplate(request.emailSubjectTemplate());
         rule.setEmailBodyTemplate(request.emailBodyTemplate());

@@ -113,27 +113,35 @@ public class MetadataProfileService {
 
     private void insertSection(Long profileId, Long sourceId,
                                MetadataProfileSaveRequest.MetadataSectionRequest section, int index) {
-        if (section == null || section.id() == null || section.id().isBlank()
-                || section.title() == null || section.title().isBlank()) {
+        if (section == null) {
             throw new ApiException("METADATA_PROFILE_INVALID", "Metadata section id and title are required");
         }
-        String type = section.type() == null ? "TEXT" : section.type().toUpperCase(Locale.ROOT);
+        String sectionId = section.id();
+        String sectionTitle = section.title();
+        String sectionType = section.type();
+        BigDecimal requestedInterval = section.refreshIntervalSec();
+        Map<String, Object> mapping = section.mapping();
+        String queryCode = section.queryId();
+        if (sectionId == null || sectionId.isBlank() || sectionTitle == null || sectionTitle.isBlank()) {
+            throw new ApiException("METADATA_PROFILE_INVALID", "Metadata section id and title are required");
+        }
+        String type = sectionType == null ? "TEXT" : sectionType.toUpperCase(Locale.ROOT);
         if (!List.of("TEXT", "GRID", "CHART").contains(type)) {
             throw new ApiException("METADATA_PROFILE_INVALID", "Unsupported metadata section type");
         }
-        BigDecimal interval = section.refreshIntervalSec() == null
+        BigDecimal interval = requestedInterval == null
                 ? BigDecimal.TEN
-                : section.refreshIntervalSec().setScale(1, RoundingMode.HALF_UP);
+                : requestedInterval.setScale(1, RoundingMode.HALF_UP);
         if (interval.compareTo(new BigDecimal("0.1")) < 0 || interval.compareTo(new BigDecimal("3600.0")) > 0) {
             throw new ApiException("METADATA_PROFILE_INVALID", "Metadata refresh interval must be between 0.1 and 3600 seconds");
         }
         String options;
         try {
-            options = objectMapper.writeValueAsString(section.mapping() == null ? Map.of() : section.mapping());
+            options = objectMapper.writeValueAsString(mapping == null ? Map.of() : mapping);
         } catch (JsonProcessingException error) {
             throw new ApiException("METADATA_PROFILE_INVALID", "Metadata section mapping is invalid");
         }
-        Long queryId = findQueryId(section.queryId());
+        Long queryId = findQueryId(queryCode);
         jdbc.update("""
                 INSERT INTO TB_M26_VIDEO_METADATA_SECTION (
                     CREATED_OBJECT_TYPE, CREATED_OBJECT_ID, CREATED_PROGRAM_ID,
@@ -150,8 +158,8 @@ public class MetadataProfileService {
                 .addValue("objectId", String.valueOf(sourceId))
                 .addValue("programId", "METADATA_PROFILE_API")
                 .addValue("profileId", profileId)
-                .addValue("sectionCode", section.id())
-                .addValue("title", section.title())
+                .addValue("sectionCode", sectionId)
+                .addValue("title", sectionTitle)
                 .addValue("type", type)
                 .addValue("textDisplayMode", "LABEL_VALUE".equalsIgnoreCase(section.textDisplayMode()) ? "LABEL_VALUE" : "FREE")
                 .addValue("sortOrder", section.order() == null ? index : section.order())
