@@ -12,6 +12,18 @@ import type {
 } from '@/types/cameraFocus'
 import type { CameraEventsRange, CameraPlaybackRange } from '@/types/cameraFocus'
 
+const fetchCameraFocus = (cameraId: number) => cameraService.getCameraFocus(cameraId)
+const fetchLiveStream = (cameraId: number) => cameraService.getCameraLiveStream(cameraId)
+const fetchPlaybackSession = (
+  cameraId: number,
+  range: CameraPlaybackRange,
+  playbackBaseUrl?: string | null,
+  playbackProtocol?: 'MP4' | 'HLS' | null
+) => recordingService.getCameraPlayback(cameraId, range, playbackBaseUrl, playbackProtocol)
+const fetchCameraEventHistory = (cameraId: number, range: CameraEventsRange) => eventService.getCameraFocusEvents(cameraId, range)
+const fetchActiveCameraAlerts = (cameraId: number) => eventService.getActiveCameraAlerts(cameraId)
+const fetchEventDetail = (eventId: number) => eventService.getFocusEventDetail(eventId)
+
 class FocusApiService {
   private validateCameraId(cameraId: number): void {
     if (!Number.isInteger(cameraId) || cameraId <= 0) throw new Error('A valid camera ID is required')
@@ -19,12 +31,12 @@ class FocusApiService {
 
   getCameraFocus(cameraId: number): Promise<ApiResponse<CameraFocusDto>> {
     this.validateCameraId(cameraId)
-    return cameraService.getCameraFocus(cameraId)
+    return fetchCameraFocus(cameraId)
   }
 
   getCameraLiveStream(cameraId: number): Promise<ApiResponse<LiveStreamDto>> {
     this.validateCameraId(cameraId)
-    return cameraService.getCameraLiveStream(cameraId)
+    return fetchLiveStream(cameraId)
   }
 
   getCameraPlayback(
@@ -34,7 +46,7 @@ class FocusApiService {
     playbackProtocol?: 'MP4' | 'HLS' | null
   ): Promise<ApiResponse<PlaybackSessionDto>> {
     this.validateCameraId(cameraId)
-    return recordingService.getCameraPlayback(cameraId, range, playbackBaseUrl, playbackProtocol)
+    return fetchPlaybackSession(cameraId, range, playbackBaseUrl, playbackProtocol)
   }
 
   getCameraEvents(
@@ -42,17 +54,17 @@ class FocusApiService {
     range: CameraEventsRange
   ): Promise<ApiResponse<CameraEventListDto>> {
     this.validateCameraId(cameraId)
-    return eventService.getCameraFocusEvents(cameraId, range)
+    return fetchCameraEventHistory(cameraId, range)
   }
 
   getActiveAlerts(cameraId: number): Promise<ApiResponse<ActiveAlertDto[]>> {
     this.validateCameraId(cameraId)
-    return eventService.getActiveCameraAlerts(cameraId)
+    return fetchActiveCameraAlerts(cameraId)
   }
 
   getEventDetail(eventId: number): Promise<ApiResponse<EventDetailDto>> {
     if (!Number.isInteger(eventId) || eventId <= 0) throw new Error('A valid event ID is required')
-    return eventService.getFocusEventDetail(eventId)
+    return fetchEventDetail(eventId)
   }
 }
 
