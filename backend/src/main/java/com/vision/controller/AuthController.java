@@ -43,9 +43,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+    public ApiResponse<LoginResponse> authenticate(@Valid @RequestBody LoginRequest request) {
         loginAttemptGuard.assertAllowed(request.username());
-        return ApiResponse.success(authService.login(request));
+        return ApiResponse.success(authService.authenticate(request));
     }
 
     @PostMapping("/signup")

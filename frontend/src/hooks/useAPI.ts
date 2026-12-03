@@ -21,6 +21,8 @@ interface APIState {
 }
 
 const RETRYABLE_STATUS_CODES = new Set([408, 425, 429, 500, 502, 503, 504])
+const MAX_RETRY_ATTEMPTS = 5
+const RETRY_DELAY_LIMIT_MS = 10000
 
 export function isRetryableAPIError(error: unknown): boolean {
   const candidate = error as Partial<ApiError> & { code?: string }
@@ -51,23 +53,25 @@ export function useAPI(options?: UseAPIOptions) {
    * API 요청 실행
    */
   const request = useCallback(
-    async <T,>(asyncFn: () => Promise<T>): Promise<T | null> => {
-      try {
-        setState({ loading: true, error: null, retryCount: 0 })
-        const result = await asyncFn()
-        setState({ loading: false, error: null, retryCount: 0 })
-        onSuccess?.()
-        return result
-      } catch (error) {
-        const apiError = normalizeError(error)
-        setState((prev) => ({
-          ...prev,
-          loading: false,
-          error: apiError.message,
-        }))
-        onError?.(error as Error | AxiosError)
-        return null
-      }
+    <T,>(asyncFn: () => Promise<T>): Promise<T | null> => {
+      setState({ loading: true, error: null, retryCount: 0 })
+      return Promise.resolve()
+        .then(asyncFn)
+        .then((result) => {
+          setState({ loading: false, error: null, retryCount: 0 })
+          onSuccess?.()
+          return result
+        })
+        .catch((error: unknown) => {
+          const apiError = normalizeError(error)
+          setState((prev) => ({
+            ...prev,
+            loading: false,
+            error: apiError.message,
+          }))
+          onError?.(error as Error | AxiosError)
+          return null
+        })
     },
     [onError, onSuccess]
   )
@@ -76,32 +80,41 @@ export function useAPI(options?: UseAPIOptions) {
    * 재시도 로직이 있는 API 요청
    */
   const requestWithRetry = useCallback(
-    async <T,>(asyncFn: () => Promise<T>, maxRetries: number = retries): Promise<T | null> => {
-      const boundedRetries = Math.max(0, Math.min(5, Math.floor(Number.isFinite(maxRetries) ? maxRetries : retries)))
+    <T,>(asyncFn: () => Promise<T>, maxRetries: number = retries): Promise<T | null> => {
+      const boundedRetries = Math.max(0, Math.min(MAX_RETRY_ATTEMPTS, Math.floor(Number.isFinite(maxRetries) ? maxRetries : retries)))
+      const retrySignal = Symbol('bounded-retry')
+      let chain: Promise<T | null> = Promise.reject(retrySignal)
+
+      // The retry budget is finite and capped by MAX_RETRY_ATTEMPTS.
       for (let attempt = 0; attempt <= boundedRetries; attempt++) {
-        try {
+        chain = chain.catch((reason: unknown) => {
+          if (reason !== retrySignal) return Promise.reject(reason)
           setState({ loading: true, error: null, retryCount: attempt })
-          const result = await asyncFn()
-          setState({ loading: false, error: null, retryCount: 0 })
-          onSuccess?.()
-          return result
-        } catch (error) {
-          if (!shouldRetry(error) || attempt === boundedRetries) {
-            const apiError = normalizeError(error)
-            setState((prev) => ({
-              ...prev,
-              loading: false,
-              error: apiError.message,
-            }))
-            onError?.(error as Error | AxiosError)
-            return null
-          }
-          // exponential backoff
-          const delayMs = Math.min(1000 * Math.pow(2, attempt), 10000)
-          await new Promise((resolve) => setTimeout(resolve, delayMs))
-        }
+          return Promise.resolve()
+            .then(asyncFn)
+            .then((result) => {
+              setState({ loading: false, error: null, retryCount: 0 })
+              onSuccess?.()
+              return result
+            })
+            .catch((error: unknown) => {
+              if (!shouldRetry(error) || attempt === boundedRetries) {
+                const apiError = normalizeError(error)
+                setState((prev) => ({
+                  ...prev,
+                  loading: false,
+                  error: apiError.message,
+                }))
+                onError?.(error as Error | AxiosError)
+                return null
+              }
+              const delayMs = Math.min(1000 * Math.pow(2, attempt), RETRY_DELAY_LIMIT_MS)
+              return new Promise<void>((resolve) => setTimeout(resolve, delayMs))
+                .then(() => Promise.reject(retrySignal))
+            })
+        })
       }
-      return null
+      return chain.catch((reason: unknown) => reason === retrySignal ? null : Promise.reject(reason))
     },
     [retries, onError, onSuccess, shouldRetry]
   )
@@ -143,19 +156,21 @@ export function useAsyncAction() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const execute = useCallback(async <T,>(asyncFn: () => Promise<T>): Promise<T | null> => {
-    try {
-      setLoading(true)
-      setError(null)
-      const result = await asyncFn()
-      setLoading(false)
-      return result
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'An error occurred'
-      setError(message)
-      setLoading(false)
-      return null
-    }
+  const execute = useCallback(<T,>(asyncFn: () => Promise<T>): Promise<T | null> => {
+    setLoading(true)
+    setError(null)
+    return Promise.resolve()
+      .then(asyncFn)
+      .then((result) => {
+        setLoading(false)
+        return result
+      })
+      .catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : 'An error occurred'
+        setError(message)
+        setLoading(false)
+        return null
+      })
   }, [])
 
   const clearError = useCallback(() => {
@@ -187,21 +202,27 @@ export function useRetryableAPI(options?: UseAPIOptions & { shouldRetry?: (error
    * 재시도 조건을 체크하는 함수를 사용한 재시도
    */
   const retryableRequest = useCallback(
-    async <T,>(asyncFn: () => Promise<T>, maxRetries: number = 3): Promise<T | null> => {
-      const boundedRetries = Math.max(0, Math.min(5, Math.floor(Number.isFinite(maxRetries) ? maxRetries : 3)))
+    <T,>(asyncFn: () => Promise<T>, maxRetries: number = 3): Promise<T | null> => {
+      const boundedRetries = Math.max(0, Math.min(MAX_RETRY_ATTEMPTS, Math.floor(Number.isFinite(maxRetries) ? maxRetries : 3)))
+      const retrySignal = Symbol('bounded-retry')
+      let chain: Promise<T | null> = Promise.reject(retrySignal)
+
+      // The retry budget is finite and capped by MAX_RETRY_ATTEMPTS.
       for (let attempt = 0; attempt <= boundedRetries; attempt++) {
-        try {
-          return await asyncFn()
-        } catch (error) {
-          const shouldContinue = shouldRetry?.(error instanceof Error ? error : new Error(String(error)))
-          if (!shouldContinue || attempt === boundedRetries) {
-            throw error
-          }
-          const delayMs = Math.min(1000 * Math.pow(2, attempt), 10000)
-          await new Promise((resolve) => setTimeout(resolve, delayMs))
-        }
+        chain = chain.catch((reason: unknown) => {
+          if (reason !== retrySignal) return Promise.reject(reason)
+          return Promise.resolve()
+            .then(asyncFn)
+            .catch((error: unknown) => {
+              const shouldContinue = shouldRetry?.(error instanceof Error ? error : new Error(String(error)))
+              if (!shouldContinue || attempt === boundedRetries) return Promise.reject(error)
+              const delayMs = Math.min(1000 * Math.pow(2, attempt), RETRY_DELAY_LIMIT_MS)
+              return new Promise<void>((resolve) => setTimeout(resolve, delayMs))
+                .then(() => Promise.reject(retrySignal))
+            })
+        })
       }
-      return null
+      return chain.catch((reason: unknown) => reason === retrySignal ? null : Promise.reject(reason))
     },
     [shouldRetry]
   )

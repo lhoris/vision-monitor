@@ -64,7 +64,7 @@ class AuthServiceTest {
         admin.setPasswordHash(encoder.encode("admin"));
         when(userRepository.findByUsernameIgnoreCase("admin")).thenReturn(Optional.of(admin));
 
-        LoginResponse response = service.login(new LoginRequest("admin", "admin"));
+        LoginResponse response = service.authenticate(new LoginRequest("admin", "admin"));
 
         assertEquals("admin", response.user().username());
         assertEquals("admin", response.user().role());
@@ -80,7 +80,7 @@ class AuthServiceTest {
         admin.setPasswordHash(encoder.encode("admin"));
         when(userRepository.findByUsernameIgnoreCase("admin")).thenReturn(Optional.of(admin));
 
-        ApiException exception = assertThrows(ApiException.class, () -> service.login(new LoginRequest("admin", "wrong")));
+        ApiException exception = assertThrows(ApiException.class, () -> service.authenticate(new LoginRequest("admin", "wrong")));
 
         assertEquals("LOGIN_PASSWORD_INVALID", exception.getCode());
         assertEquals("비밀번호가 올바르지 않습니다.", exception.getMessage());
@@ -137,7 +137,7 @@ class AuthServiceTest {
     void allowsAccountWithoutPasswordHashAndRequiresChange() {
         when(userRepository.findByUsernameIgnoreCase("admin")).thenReturn(Optional.of(user("admin", "ADMIN")));
 
-        LoginResponse response = service.login(new LoginRequest("admin", ""));
+        LoginResponse response = service.authenticate(new LoginRequest("admin", ""));
 
         assertEquals("admin", response.user().username());
         assertEquals(true, response.passwordChangeRequired());
@@ -153,7 +153,7 @@ class AuthServiceTest {
                 .build();
         when(userRepository.findByUsernameIgnoreCase("admin")).thenReturn(Optional.of(account));
 
-        LoginResponse response = service.login(new LoginRequest("admin", "anything"));
+        LoginResponse response = service.authenticate(new LoginRequest("admin", "anything"));
 
         assertEquals("admin", response.user().username());
         assertTrue(response.passwordChangeRequired());
@@ -180,7 +180,7 @@ class AuthServiceTest {
         account.setPasswordHash("$2a$10$wuWXa/hwpl7jxTu1D6LTWu0GjOiIi.eKs0Pepl5tfBmGhEUZ96Z2a");
         when(userRepository.findByUsernameIgnoreCase("pd0a5661")).thenReturn(Optional.of(account));
 
-        LoginResponse response = service.login(new LoginRequest("pd0a5661", "pd0a5661"));
+        LoginResponse response = service.authenticate(new LoginRequest("pd0a5661", "pd0a5661"));
 
         assertEquals("pd0a5661", response.user().username());
         assertTrue(encoder.matches("pd0a5661", account.getPasswordHash()));
@@ -204,9 +204,9 @@ class AuthServiceTest {
         retired.setEmploymentStatus("retired");
         when(userRepository.findByUsernameIgnoreCase("retired")).thenReturn(Optional.of(retired));
 
-        ApiException disabledException = assertThrows(ApiException.class, () -> service.login(new LoginRequest("disabled", "admin")));
-        ApiException lockedException = assertThrows(ApiException.class, () -> service.login(new LoginRequest("locked", "admin")));
-        ApiException retiredException = assertThrows(ApiException.class, () -> service.login(new LoginRequest("retired", "admin")));
+        ApiException disabledException = assertThrows(ApiException.class, () -> service.authenticate(new LoginRequest("disabled", "admin")));
+        ApiException lockedException = assertThrows(ApiException.class, () -> service.authenticate(new LoginRequest("locked", "admin")));
+        ApiException retiredException = assertThrows(ApiException.class, () -> service.authenticate(new LoginRequest("retired", "admin")));
 
         assertEquals("ACCOUNT_DISABLED", disabledException.getCode());
         assertEquals("사용 중지된 계정입니다.", disabledException.getMessage());

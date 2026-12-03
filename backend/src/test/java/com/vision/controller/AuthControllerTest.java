@@ -38,7 +38,7 @@ class AuthControllerTest {
 
     @Test
     void returnsLoginSuccessShape() throws Exception {
-        when(authService.login(any())).thenReturn(new LoginResponse(
+        when(authService.authenticate(any())).thenReturn(new LoginResponse(
                 new AuthenticatedUserDto(1L, "admin", "admin", List.of("admin:access")),
                 "dev-auth-token",
                 false
@@ -58,7 +58,7 @@ class AuthControllerTest {
 
     @Test
     void returnsGenericAuthFailure() throws Exception {
-        when(authService.login(any())).thenThrow(new ApiException("AUTH_FAILED", "Invalid username or password"));
+        when(authService.authenticate(any())).thenThrow(new ApiException("AUTH_FAILED", "Invalid username or password"));
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -71,7 +71,7 @@ class AuthControllerTest {
 
     @Test
     void doesNotExposeUnexpectedExceptionDetails() throws Exception {
-        when(authService.login(any())).thenThrow(new IllegalStateException("database password=secret"));
+        when(authService.authenticate(any())).thenThrow(new IllegalStateException("database password=secret"));
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
