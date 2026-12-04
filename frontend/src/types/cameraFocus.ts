@@ -98,6 +98,8 @@ export interface CameraEventDto {
   endedAt: string | null
   status: CameraEventStatus
   metadata: Record<string, unknown>
+  clipBeforeSeconds?: number
+  clipAfterSeconds?: number
 }
 
 export interface CameraEventListDto {
@@ -135,6 +137,11 @@ export interface EventPlaybackHintDto {
   from: string
   to: string
   seekAt: string
+  clipWindow?: {
+    beforeSeconds: number
+    afterSeconds: number
+    source: 'alarm-rule' | 'legacy-default'
+  }
 }
 
 export interface EventDetailDto extends CameraEventDto {

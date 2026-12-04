@@ -51,10 +51,10 @@ export function useCameraPlayback({
       setPlaybackLoading(true)
       setPlaybackError(null)
 
-      const response = await focusApiService.getCameraPlayback(cameraId, {
-        ...range,
-        eventId,
-      }, playbackBaseUrl, playbackProtocol)
+      const playbackRange = { ...range, eventId }
+      const response = playbackBaseUrl == null && playbackProtocol == null
+        ? await focusApiService.getCameraPlayback(cameraId, playbackRange)
+        : await focusApiService.getCameraPlayback(cameraId, playbackRange, playbackBaseUrl, playbackProtocol)
 
       if (!cancelled) {
         setPlaybackSession(response.success ? response.data ?? null : null)

@@ -18,10 +18,15 @@ const RANGE = {
 describe('focusApiService', () => {
   beforeEach(() => {
     get.mockImplementation((url: string) => {
+      if (url === '/alarms') {
+        return Promise.resolve({
+          data: [{ id: 50001, cameraId: 1, type: 'entry_zone_jam', severity: 'high', description: 'Entry zone event', timestamp: new Date('2026-08-15T08:55:00+09:00'), acknowledged: false, metadata: {}, clipBeforeSeconds: 10, clipAfterSeconds: 20 }],
+        })
+      }
       if (url === '/cameras/1/events') {
         return Promise.resolve({
           data: {
-            content: [{ id: 50001, cameraId: 1, type: 'entry_zone_jam', severity: 'high', description: 'Entry zone event', timestamp: new Date('2026-08-15T08:55:00+09:00'), acknowledged: false, metadata: {} }],
+            content: [{ id: 50001, cameraId: 1, type: 'entry_zone_jam', severity: 'high', description: 'Entry zone event', timestamp: new Date('2026-08-15T08:55:00+09:00'), acknowledged: false, metadata: {}, clipBeforeSeconds: 10, clipAfterSeconds: 20 }],
             totalElements: 1,
             totalPages: 1,
             currentPage: 0,
@@ -40,6 +45,8 @@ describe('focusApiService', () => {
             timestamp: new Date('2026-08-15T08:55:00+09:00'),
             acknowledged: false,
             metadata: {},
+            clipBeforeSeconds: 10,
+            clipAfterSeconds: 20,
           },
         })
       }
@@ -105,7 +112,7 @@ describe('focusApiService', () => {
   })
 
   it('exposes playback through the focus facade', async () => {
-    const response = await focusApiService.getCameraPlayback(1, RANGE)
+    const response = await focusApiService.getCameraPlayback(1, RANGE, 'https://media.test/playback/video6.mp4')
 
     expect(response.success).toBe(true)
     expect(response.data?.playbackProtocol).toBe('mp4')

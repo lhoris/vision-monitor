@@ -72,6 +72,8 @@ public class AlarmRequestFanoutWorker {
                     .emailSubject(rendered.getEmailSubject())
                     .emailBody(rendered.getEmailBody())
                     .teamsMessage(rendered.getTeamsMessage())
+                    .clipBeforeSeconds(clipValue(rule.getClipBeforeSeconds()))
+                    .clipAfterSeconds(clipValue(rule.getClipAfterSeconds()))
                     .build());
         }
     }
@@ -91,4 +93,8 @@ public class AlarmRequestFanoutWorker {
     }
 
     private boolean enabled(String value, boolean fallback) { return value == null ? fallback : "Y".equalsIgnoreCase(value); }
+
+    private int clipValue(Integer value) {
+        return value == null ? 0 : Math.max(0, Math.min(value, 10_800));
+    }
 }

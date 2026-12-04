@@ -20,7 +20,9 @@ public record AlarmLogDto(
         String description,
         String timestamp,
         boolean acknowledged,
-        Map<String, Object> metadata
+        Map<String, Object> metadata,
+        Integer clipBeforeSeconds,
+        Integer clipAfterSeconds
 ) {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
@@ -48,7 +50,9 @@ public record AlarmLogDto(
                 PrivacyMasking.alarmMessage(alarmLog.getMessage()),
                 alarmLog.getOccurredTimestamp() == null ? null : alarmLog.getOccurredTimestamp().toInstant(ZoneOffset.UTC).toString(),
                 "Y".equalsIgnoreCase(alarmLog.getAcknowledgedStatus()),
-                metadata
+                metadata,
+                normalizeClip(alarmLog.getClipBeforeSeconds()),
+                normalizeClip(alarmLog.getClipAfterSeconds())
         );
     }
 
@@ -56,5 +60,9 @@ public record AlarmLogDto(
         if (value == null) return null;
         try { return Long.valueOf(String.valueOf(value)); }
         catch (NumberFormatException ignored) { return null; }
+    }
+
+    private static int normalizeClip(Integer value) {
+        return value == null ? 0 : Math.max(0, Math.min(value, 10_800));
     }
 }

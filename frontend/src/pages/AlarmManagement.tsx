@@ -196,6 +196,8 @@ export default function AlarmManagement() {
       description: "",
       category: "GENERAL",
       acknowledgementScope: "INDIVIDUAL",
+      clipBeforeSeconds: 0,
+      clipAfterSeconds: 0,
     };
     setDraftTypes((current) => ({ [id]: row, ...current }));
     setDirtyTypes((current) => new Set(current).add(id));
@@ -280,6 +282,14 @@ export default function AlarmManagement() {
   const saveTypes = async () => {
     const rows = [...dirtyTypes].map((id) => draftTypes[id]).filter(Boolean);
     if (!rows.length) return;
+    const invalidRow = rows.find((type) => {
+      if (type.category === "GENERAL") return false;
+      return !isValidClipSeconds(type.clipBeforeSeconds) || !isValidClipSeconds(type.clipAfterSeconds);
+    });
+    if (invalidRow) {
+      setError(t("alarmManagement.messages.clipValidation"));
+      return;
+    }
     setBusy(true);
     try {
       await Promise.all(
@@ -297,6 +307,8 @@ export default function AlarmManagement() {
                 emailSubjectTemplate: type.emailSubjectTemplate,
                 emailBodyTemplate: type.emailBodyTemplate,
                 teamsMessageTemplate: type.teamsMessageTemplate,
+                clipBeforeSeconds: type.category === "GENERAL" ? 0 : type.clipBeforeSeconds ?? 0,
+                clipAfterSeconds: type.category === "GENERAL" ? 0 : type.clipAfterSeconds ?? 0,
               })
             : alarmManagementService.updateType(type.id, {
                 name: type.name,
@@ -309,6 +321,8 @@ export default function AlarmManagement() {
                 emailSubjectTemplate: type.emailSubjectTemplate,
                 emailBodyTemplate: type.emailBodyTemplate,
                 teamsMessageTemplate: type.teamsMessageTemplate,
+                clipBeforeSeconds: type.category === "GENERAL" ? 0 : type.clipBeforeSeconds ?? 0,
+                clipAfterSeconds: type.category === "GENERAL" ? 0 : type.clipAfterSeconds ?? 0,
               }),
         ),
       );
@@ -324,6 +338,10 @@ export default function AlarmManagement() {
       setBusy(false);
     }
   };
+
+  function isValidClipSeconds(value: number | undefined): boolean {
+    return Number.isInteger(value ?? 0) && (value ?? 0) >= 0 && (value ?? 0) <= 10_800;
+  }
 
   const saveUsers = async () => {
     const rows = [...dirtyUsers];
@@ -474,7 +492,7 @@ export default function AlarmManagement() {
             </DataGridActionButton>
           </DataGridToolbar>
           <div className="min-h-0 flex-1 overflow-auto">
-            <DataGridTable className="w-full min-w-[860px] border-separate border-spacing-0 border-l border-t border-[#9dcced] text-left text-sm">
+            <DataGridTable className="w-full min-w-[1080px] border-separate border-spacing-0 border-l border-t border-[#9dcced] text-left text-sm">
               <thead className="sticky top-0 z-10">
                 <tr>
                   <th
@@ -497,6 +515,12 @@ export default function AlarmManagement() {
                   </th>
                   <th className={`w-56 ${headerCell}`}>
                     {t("alarmManagement.columns.description")}
+                  </th>
+                  <th className={`w-32 ${headerCell}`}>
+                    {t("alarmManagement.columns.clipBefore")}
+                  </th>
+                  <th className={`w-32 ${headerCell}`}>
+                    {t("alarmManagement.columns.clipAfter")}
                   </th>
                   <th className={`w-36 ${headerCell}`}>
                     {t("alarmManagement.columns.acknowledgement")}
@@ -582,6 +606,46 @@ export default function AlarmManagement() {
                       className={bodyCell}
                       onClick={(event) => event.stopPropagation()}
                     >
+                      <input
+                        type="number"
+                        min={0}
+                        max={10800}
+                        step={1}
+                        value={type.clipBeforeSeconds ?? 0}
+                        disabled={type.category === "GENERAL"}
+                        onChange={(event) =>
+                          updateType(type.id, {
+                            clipBeforeSeconds: event.target.value === "" ? 0 : Number(event.target.value),
+                          })
+                        }
+                        className="h-8 w-full border border-slate-300 px-2 text-right text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-600 dark:bg-slate-900 dark:disabled:bg-slate-700"
+                        aria-label={t("alarmManagement.columns.clipBefore")}
+                      />
+                    </td>
+                    <td
+                      className={bodyCell}
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <input
+                        type="number"
+                        min={0}
+                        max={10800}
+                        step={1}
+                        value={type.clipAfterSeconds ?? 0}
+                        disabled={type.category === "GENERAL"}
+                        onChange={(event) =>
+                          updateType(type.id, {
+                            clipAfterSeconds: event.target.value === "" ? 0 : Number(event.target.value),
+                          })
+                        }
+                        className="h-8 w-full border border-slate-300 px-2 text-right text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-600 dark:bg-slate-900 dark:disabled:bg-slate-700"
+                        aria-label={t("alarmManagement.columns.clipAfter")}
+                      />
+                    </td>
+                    <td
+                      className={bodyCell}
+                      onClick={(event) => event.stopPropagation()}
+                    >
                       <select
                         value={type.acknowledgementScope}
                         onChange={(event) =>
@@ -608,8 +672,10 @@ export default function AlarmManagement() {
                         value={type.category}
                         onChange={(event) =>
                           updateType(type.id, {
-                            category: event.target
-                              .value as AlarmTypePolicy["category"],
+                            category: event.target.value as AlarmTypePolicy["category"],
+                            ...(event.target.value === "GENERAL"
+                              ? { clipBeforeSeconds: 0, clipAfterSeconds: 0 }
+                              : {}),
                           })
                         }
                         className="h-9 w-full border-0 bg-transparent px-2 text-sm outline-none"

@@ -85,4 +85,12 @@ public class AlarmLog extends BaseAudit {
 
     @Column(name = "TEAMS_MESSAGE", columnDefinition = "TEXT")
     private String teamsMessage;
+
+    @Builder.Default
+    @Column(name = "CLIP_BEFORE_SECONDS", nullable = false)
+    private Integer clipBeforeSeconds = 0;
+
+    @Builder.Default
+    @Column(name = "CLIP_AFTER_SECONDS", nullable = false)
+    private Integer clipAfterSeconds = 0;
 }

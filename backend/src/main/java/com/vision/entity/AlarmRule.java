@@ -54,4 +54,10 @@ public class AlarmRule extends BaseAudit {
 
     @Column(name = "TEAMS_MESSAGE_TEMPLATE", columnDefinition = "TEXT")
     private String teamsMessageTemplate;
+
+    @Column(name = "CLIP_BEFORE_SECONDS", nullable = false)
+    private Integer clipBeforeSeconds = 0;
+
+    @Column(name = "CLIP_AFTER_SECONDS", nullable = false)
+    private Integer clipAfterSeconds = 0;
 }

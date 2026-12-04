@@ -13,6 +13,7 @@ import type {
 } from '@/types/cameraFocus'
 import type { CameraEventsRange } from '@/types/cameraFocus'
 import type { Event, AlertSetting, PaginatedResponse } from '@/types'
+import { createAlarmPlaybackRange, normalizeAlarmClipSeconds } from '@/components/CameraFocus/alarmClipWindow'
 
 interface EventQueryParams {
   page?: number
@@ -127,16 +128,19 @@ class EventService {
         timestamp: new Date().toISOString(),
       }
     }
-    const occurredAt = event.timestamp.toISOString()
+    const clipWindow = createAlarmPlaybackRange(event.timestamp, event.clipBeforeSeconds, event.clipAfterSeconds)
     return {
       success: true,
       data: {
         ...toCameraEventDto(event),
-        playbackHint: {
-          from: new Date(event.timestamp.getTime() - 10_000).toISOString(),
-          to: new Date(event.timestamp.getTime() + 20_000).toISOString(),
-          seekAt: occurredAt,
-        },
+        playbackHint: clipWindow
+          ? {
+              from: clipWindow.from,
+              to: clipWindow.to,
+              seekAt: clipWindow.seekAt,
+              clipWindow: { ...clipWindow, source: 'alarm-rule' },
+            }
+          : null,
       },
       timestamp: new Date().toISOString(),
     }
@@ -264,6 +268,8 @@ function toCameraEventDto(event: Event): CameraEventListDto['content'][number] {
     endedAt: null,
     status: event.acknowledged ? 'acknowledged' : 'active',
     metadata: event.metadata ?? {},
+    clipBeforeSeconds: normalizeAlarmClipSeconds(event.clipBeforeSeconds),
+    clipAfterSeconds: normalizeAlarmClipSeconds(event.clipAfterSeconds),
   }
 }
 

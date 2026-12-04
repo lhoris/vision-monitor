@@ -28,6 +28,8 @@ export interface Event {
   timestamp: Date
   acknowledged: boolean
   metadata?: Record<string, unknown>
+  clipBeforeSeconds?: number
+  clipAfterSeconds?: number
   processCode?: string
   processName?: string
   modelName?: string

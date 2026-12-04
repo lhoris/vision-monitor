@@ -34,6 +34,7 @@ public class AlarmIngressService {
         String alarmCode = request.type().trim();
         AlarmRule rule = alarmRuleRepository.findByCodeIgnoreCaseAndDataEndStatus(alarmCode, ACTIVE)
                 .orElseThrow(() -> new ApiException("ALARM_RULE_NOT_FOUND", "활성 알람 기준을 찾을 수 없습니다: " + alarmCode));
+        validateModelSource(rule, request);
         String sourceEventId = sourceEventId(request);
         var existing = alarmRequestRepository.findBySourceEventId(sourceEventId);
         if (existing.isPresent()) return existing.get();
@@ -72,6 +73,24 @@ public class AlarmIngressService {
             return values.entrySet().stream()
                     .map(entry -> entry.getKey() + "=" + String.valueOf(entry.getValue()))
                     .collect(Collectors.joining(";"));
+        }
+    }
+
+    private void validateModelSource(AlarmRule rule, AlarmIngressRequest request) {
+        if (!"MODEL".equalsIgnoreCase(rule.getCategory())) return;
+        if (request.modelProcessId() == null || request.modelProcessId() <= 0
+                || request.metadata() == null || parsePositiveLong(request.metadata().get("cameraId")) == null) {
+            throw new ApiException("MODEL_SOURCE_REQUIRED", "모델 알람에는 modelProcessId와 cameraId가 필요합니다.");
+        }
+    }
+
+    private Long parsePositiveLong(Object value) {
+        if (value == null) return null;
+        try {
+            long parsed = Long.parseLong(String.valueOf(value));
+            return parsed > 0 ? parsed : null;
+        } catch (NumberFormatException ignored) {
+            return null;
         }
     }
 }

@@ -18,6 +18,7 @@ import {
   normalizeWorkArea,
   type TimelineRangeSeconds,
 } from '@/components/CameraFocus/recordingTimelineModel'
+import { createAlarmPlaybackRange } from '@/components/CameraFocus/alarmClipWindow'
 
 const DEFAULT_RECORDING_DATE = toDateInputValue(new Date())
 const DEFAULT_RECORDING_RANGE: CameraPlaybackRange = {
@@ -272,13 +273,16 @@ export default function CameraFocus() {
       if (listedEvent) {
         const occurredAt = new Date(listedEvent.occurredAt)
         if (!Number.isNaN(occurredAt.getTime())) {
+          const playbackRange = createAlarmPlaybackRange(
+            listedEvent.occurredAt,
+            listedEvent.clipBeforeSeconds,
+            listedEvent.clipAfterSeconds,
+          )
           setSelectedEventDetail({
             ...listedEvent,
-            playbackHint: {
-              from: new Date(occurredAt.getTime() - 10_000).toISOString(),
-              to: new Date(occurredAt.getTime() + 20_000).toISOString(),
-              seekAt: occurredAt.toISOString(),
-            },
+            playbackHint: playbackRange
+              ? { ...playbackRange, clipWindow: { ...playbackRange, source: 'alarm-rule' } }
+              : null,
           })
           return
         }
@@ -324,17 +328,34 @@ export default function CameraFocus() {
     if (selectedEvent) {
       const center = new Date(selectedEvent.occurredAt).getTime()
       if (Number.isFinite(center)) {
-        const width = Math.max(1, recordingWorkArea.to - recordingWorkArea.from)
+        const playbackRange = createAlarmPlaybackRange(
+          selectedEvent.occurredAt,
+          selectedEvent.clipBeforeSeconds,
+          selectedEvent.clipAfterSeconds,
+        )
+        const hasClipWindow = playbackRange !== null
         const nextDate = toDateInputValue(new Date(center))
         const dayStart = `${nextDate}T00:00:00`
         const centerSeconds = dateToDaySeconds(selectedEvent.occurredAt, dayStart)
-        const from = Math.max(0, Math.min(centerSeconds - width / 2, DAY_SECONDS - width))
-        const nextWorkArea = { from, to: from + width }
-        const nextRange = {
-          from: formatTimelineDateTime(daySecondsToDate(nextWorkArea.from, dayStart)),
-          to: formatTimelineDateTime(daySecondsToDate(nextWorkArea.to, dayStart)),
-          eventId,
-        }
+        const width = Math.max(1, recordingWorkArea.to - recordingWorkArea.from)
+        const rangeFrom = playbackRange ? new Date(playbackRange.from) : null
+        const rangeTo = playbackRange ? new Date(playbackRange.to) : null
+        const nextWorkArea = hasClipWindow
+          ? normalizeWorkArea({
+              from: dateToDaySeconds(rangeFrom!.toISOString(), dayStart),
+              to: dateToDaySeconds(rangeTo!.toISOString(), dayStart),
+            })
+          : normalizeWorkArea({
+              from: Math.max(0, Math.min(centerSeconds - width / 2, DAY_SECONDS - width)),
+              to: Math.max(0, Math.min(centerSeconds - width / 2, DAY_SECONDS - width)) + width,
+            })
+        const nextRange = hasClipWindow && rangeFrom && rangeTo
+          ? { from: toLocalDateTimeInput(rangeFrom), to: toLocalDateTimeInput(rangeTo), eventId }
+          : {
+              from: formatTimelineDateTime(daySecondsToDate(nextWorkArea.from, dayStart)),
+              to: formatTimelineDateTime(daySecondsToDate(nextWorkArea.to, dayStart)),
+              eventId,
+            }
         setRecordingDate(nextDate)
         setRecordingWorkArea(nextWorkArea)
         setRecordingDraftRange(nextRange)
@@ -401,15 +422,16 @@ export default function CameraFocus() {
   }
 
   useEffect(() => {
-    const eventTime = selectedEventDetail?.playbackHint?.seekAt ?? selectedEventDetail?.occurredAt
-    if (!eventTime || routeState.mode !== 'recording') return
+    const playbackHint = selectedEventDetail?.playbackHint
+    if (!playbackHint || routeState.mode !== 'recording') return
 
-    const center = new Date(eventTime).getTime()
-    if (!Number.isFinite(center)) return
+    const from = new Date(playbackHint.from)
+    const to = new Date(playbackHint.to)
+    if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime()) || to.getTime() <= from.getTime()) return
 
     const nextRange: CameraPlaybackRange = {
-      from: toLocalDateTimeInput(new Date(center - 30_000)),
-      to: toLocalDateTimeInput(new Date(center + 30_000)),
+      from: toLocalDateTimeInput(from),
+      to: toLocalDateTimeInput(to),
       eventId: routeState.selectedEventId,
     }
     setRecordingDraftRange(nextRange)
@@ -494,6 +516,7 @@ function toLocalDateTimeInput(value: Date): string {
   const pad = (part: number) => String(part).padStart(2, '0')
   return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}T${pad(value.getHours())}:${pad(value.getMinutes())}:${pad(value.getSeconds())}`
 }
+
 
 function toDateInputValue(value: Date): string {
   return toLocalDateTimeInput(value).slice(0, 10)

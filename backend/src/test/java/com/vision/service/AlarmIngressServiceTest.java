@@ -31,6 +31,7 @@ class AlarmIngressServiceTest {
         AlarmRule rule = new AlarmRule();
         rule.setId(11L);
         rule.setCode("MODEL_WARNING");
+        rule.setCategory("MODEL");
         rule.setAcknowledgementScope("GROUP");
         when(ruleRepository.findByCodeIgnoreCaseAndDataEndStatus("MODEL_WARNING", "N")).thenReturn(Optional.of(rule));
         when(requestRepository.findBySourceEventId("model-event-1")).thenReturn(Optional.empty());
@@ -57,5 +58,19 @@ class AlarmIngressServiceTest {
         assertThrows(ApiException.class, () -> new AlarmIngressService(requestRepository, ruleRepository).register(
                 new AlarmIngressRequest(1L, "MODEL", "UNKNOWN", "warning", null,
                         "미등록 알람", Instant.now(), Map.of(), "unknown-event")));
+    }
+
+    @Test
+    void rejectsModelAlarmWithoutCameraId() {
+        AlarmRule rule = new AlarmRule();
+        rule.setId(11L);
+        rule.setCode("MODEL_WARNING");
+        rule.setCategory("MODEL");
+        when(ruleRepository.findByCodeIgnoreCaseAndDataEndStatus("MODEL_WARNING", "N"))
+                .thenReturn(Optional.of(rule));
+
+        assertThrows(ApiException.class, () -> new AlarmIngressService(requestRepository, ruleRepository).register(
+                new AlarmIngressRequest(1L, "MODEL", "MODEL_WARNING", "warning", 12L,
+                        "모델 경고", Instant.now(), Map.of(), "missing-camera")));
     }
 }

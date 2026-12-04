@@ -19,7 +19,9 @@ const fetchPlaybackSession = (
   range: CameraPlaybackRange,
   playbackBaseUrl?: string | null,
   playbackProtocol?: 'MP4' | 'HLS' | null
-) => recordingService.getCameraPlayback(cameraId, range, playbackBaseUrl, playbackProtocol)
+) => playbackBaseUrl == null && playbackProtocol == null
+  ? recordingService.getCameraPlayback(cameraId, range)
+  : recordingService.getCameraPlayback(cameraId, range, playbackBaseUrl, playbackProtocol)
 const fetchCameraEventHistory = (cameraId: number, range: CameraEventsRange) => eventService.getCameraFocusEvents(cameraId, range)
 const fetchActiveCameraAlerts = (cameraId: number) => eventService.getActiveCameraAlerts(cameraId)
 const fetchEventDetail = (eventId: number) => eventService.getFocusEventDetail(eventId)

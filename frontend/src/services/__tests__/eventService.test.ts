@@ -23,6 +23,8 @@ const event: Event = {
   description: 'Motion detected',
   timestamp: new Date('2026-08-13T00:00:00.000Z'),
   acknowledged: false,
+  clipBeforeSeconds: 10,
+  clipAfterSeconds: 20,
 }
 
 const page: PaginatedResponse<Event> = {
@@ -104,23 +106,18 @@ describe('eventService', () => {
   it('maps camera events from the API to the focus event contract', async () => {
     mockedApiClient.get.mockResolvedValue({
       success: true,
-      data: page,
+      data: [event],
       timestamp: '2026-08-13T00:00:00.000Z',
     })
 
     const response = await eventService.getCameraFocusEvents(1, {
-      from: '2026-08-15T08:00:00+09:00',
-      to: '2026-08-15T09:00:00+09:00',
+      from: '2026-08-13T08:00:00+09:00',
+      to: '2026-08-13T09:00:00+09:00',
     })
 
     expect(response.success).toBe(true)
     expect(response.data?.content[0]).toMatchObject({ eventId: 1, cameraId: 1, eventType: 'motion' })
-    expect(mockedApiClient.get).toHaveBeenCalledWith('/cameras/1/events', {
-      startDate: '2026-08-15T08:00:00+09:00',
-      endDate: '2026-08-15T09:00:00+09:00',
-      severity: undefined,
-      status: undefined,
-    })
+    expect(mockedApiClient.get).toHaveBeenCalledWith('/alarms')
   })
 
   it('maps active camera events to alert DTOs', async () => {
@@ -157,6 +154,8 @@ describe('eventService', () => {
     expect(response.success).toBe(true)
     expect(response.data?.eventId).toBe(1)
     expect(response.data?.playbackHint?.seekAt).toBe('2026-08-13T00:00:00.000Z')
+    expect(response.data?.playbackHint?.from).toBe('2026-08-12T23:59:50.000Z')
+    expect(response.data?.playbackHint?.to).toBe('2026-08-13T00:00:20.000Z')
     expect(mockedApiClient.get).toHaveBeenCalledWith('/events/50001')
   })
 

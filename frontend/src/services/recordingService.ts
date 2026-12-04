@@ -1,8 +1,6 @@
 import type { ApiResponse } from '@/types/api'
 import type { CameraPlaybackRange, PlaybackSessionDto } from '@/types/cameraFocus'
 
-const MVP_RECORDING_BASE_URL = 'http://172.18.86.42'
-const MVP_RECORDING_PATH = '/playback/video6.mp4'
 const MVP_RECORDING_USER = 'admin'
 const MVP_RECORDING_PASSWORD = 'Pcctv114!'
 
@@ -36,8 +34,28 @@ class RecordingService {
       }
     }
 
+    const requestedBaseUrl = playbackBaseUrl?.trim()
+    if (!requestedBaseUrl) {
+      return {
+        success: false,
+        error: 'PLAYBACK_BASE_URL_REQUIRED',
+        message: '영상 관리에서 녹화 영상 기본 URL을 먼저 설정해야 합니다.',
+        timestamp: new Date().toISOString(),
+      }
+    }
+
     const normalizedPlaybackProtocol = playbackProtocol === 'HLS' ? 'HLS' : 'MP4'
-    const playbackUrl = new URL(playbackBaseUrl?.trim() || `${MVP_RECORDING_BASE_URL}${MVP_RECORDING_PATH}`)
+    let playbackUrl: URL
+    try {
+      playbackUrl = new URL(requestedBaseUrl)
+    } catch {
+      return {
+        success: false,
+        error: 'INVALID_PLAYBACK_BASE_URL',
+        message: '녹화 영상 기본 URL 형식이 올바르지 않습니다.',
+        timestamp: new Date().toISOString(),
+      }
+    }
     playbackUrl.searchParams.set('start', toRecordingTimestamp(range.from))
     playbackUrl.searchParams.set('end', toRecordingTimestamp(range.to))
     playbackUrl.searchParams.set('user', MVP_RECORDING_USER)
@@ -69,8 +87,21 @@ function isValidRange(range: CameraPlaybackRange): boolean {
 }
 
 function toRecordingTimestamp(value: string): string {
-  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value)) return value.slice(0, 19)
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(value)) return value
   const date = new Date(value)
-  const pad = (part: number) => String(part).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  if (!Number.isFinite(date.getTime())) return value.slice(0, 19)
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date).reduce<Record<string, string>>((result, part) => {
+    if (part.type !== 'literal') result[part.type] = part.value
+    return result
+  }, {})
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`
 }

@@ -24,6 +24,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AlarmManagementService {
     private static final String ACTIVE = "N";
+    private static final int DEFAULT_CLIP_SECONDS = 0;
+    private static final int MAX_CLIP_SECONDS = 10_800;
     private final AlarmRuleRepository alarmRuleRepository;
     private final AlarmRuleUserRepository alarmRuleUserRepository;
     private final UserAccountRepository userRepository;
@@ -102,6 +104,8 @@ public class AlarmManagementService {
         }
         AlarmRule detail = alarmRuleRepository.findById(detailId)
                 .orElseThrow(() -> new ApiException("CODE_DETAIL_NOT_FOUND", "알람 유형을 찾을 수 없습니다."));
+        String category = request.category() == null ? value(detail.getCategory(), "GENERAL") : request.category();
+        validateClipWindow(category, request.clipBeforeSeconds(), request.clipAfterSeconds());
         if (request.name() != null) detail.setName(request.name().trim());
         if (request.nameKo() != null) detail.setNameKo(request.nameKo().trim());
         if (request.nameEn() != null) detail.setNameEn(request.nameEn().trim());
@@ -112,6 +116,13 @@ public class AlarmManagementService {
         if (request.emailSubjectTemplate() != null) detail.setEmailSubjectTemplate(request.emailSubjectTemplate());
         if (request.emailBodyTemplate() != null) detail.setEmailBodyTemplate(request.emailBodyTemplate());
         if (request.teamsMessageTemplate() != null) detail.setTeamsMessageTemplate(request.teamsMessageTemplate());
+        if ("GENERAL".equals(category)) {
+            detail.setClipBeforeSeconds(DEFAULT_CLIP_SECONDS);
+            detail.setClipAfterSeconds(DEFAULT_CLIP_SECONDS);
+        } else {
+            if (request.clipBeforeSeconds() != null) detail.setClipBeforeSeconds(request.clipBeforeSeconds());
+            if (request.clipAfterSeconds() != null) detail.setClipAfterSeconds(request.clipAfterSeconds());
+        }
         return toTypePolicy(alarmRuleRepository.save(detail));
     }
 
@@ -129,6 +140,7 @@ public class AlarmManagementService {
                 || !isCategory(requestedCategory) || !isAckScope(requestedAcknowledgementScope)) {
             throw new ApiException("VALIDATION_ERROR", "알람 기준 입력값이 올바르지 않습니다.");
         }
+        validateClipWindow(requestedCategory, request.clipBeforeSeconds(), request.clipAfterSeconds());
         String code = requestedCode.trim();
         if (alarmRuleRepository.existsByCodeIgnoreCaseAndDataEndStatus(code, ACTIVE)) {
             throw new ApiException("DUPLICATE_ALARM_CODE", "이미 등록된 알람 코드입니다.");
@@ -145,6 +157,8 @@ public class AlarmManagementService {
         rule.setEmailSubjectTemplate(request.emailSubjectTemplate());
         rule.setEmailBodyTemplate(request.emailBodyTemplate());
         rule.setTeamsMessageTemplate(request.teamsMessageTemplate());
+        rule.setClipBeforeSeconds("GENERAL".equals(requestedCategory) ? DEFAULT_CLIP_SECONDS : clipValue(request.clipBeforeSeconds()));
+        rule.setClipAfterSeconds("GENERAL".equals(requestedCategory) ? DEFAULT_CLIP_SECONDS : clipValue(request.clipAfterSeconds()));
         rule.setCreatedObjectId(actorUsername);
         rule.setCreatedTimestamp(LocalDateTime.now());
         return toTypePolicy(alarmRuleRepository.save(rule));
@@ -219,7 +233,8 @@ public class AlarmManagementService {
         return new AlarmManagementDto.TypePolicy(detail.getId(), detail.getCode(), detail.getName(), detail.getNameKo(),
                 detail.getNameEn(), detail.getDescription(), value(detail.getCategory(), "GENERAL"),
                 value(detail.getAcknowledgementScope(), "INDIVIDUAL"), detail.getAppMessageTemplate(),
-                detail.getEmailSubjectTemplate(), detail.getEmailBodyTemplate(), detail.getTeamsMessageTemplate());
+                detail.getEmailSubjectTemplate(), detail.getEmailBodyTemplate(), detail.getTeamsMessageTemplate(),
+                clipValue(detail.getClipBeforeSeconds()), clipValue(detail.getClipAfterSeconds()));
     }
 
     private AlarmManagementDto.ChannelPolicy toChannelPolicy(AlarmRuleUser detail) {
@@ -243,4 +258,24 @@ public class AlarmManagementService {
     private boolean enabled(String value, boolean fallback) { return value == null ? fallback : "Y".equalsIgnoreCase(value); }
     private String value(String value, String fallback) { return value == null || value.isBlank() ? fallback : value; }
     private String status(boolean value) { return value ? "Y" : "N"; }
+
+    private void validateClipWindow(String category, Integer beforeSeconds, Integer afterSeconds) {
+        if ("GENERAL".equalsIgnoreCase(category)
+                && ((beforeSeconds != null && beforeSeconds != DEFAULT_CLIP_SECONDS)
+                || (afterSeconds != null && afterSeconds != DEFAULT_CLIP_SECONDS))) {
+            throw new ApiException("VALIDATION_ERROR", "일반 알람의 녹화 구간은 0초로 고정됩니다.");
+        }
+        validateClipValue(beforeSeconds);
+        validateClipValue(afterSeconds);
+    }
+
+    private void validateClipValue(Integer seconds) {
+        if (seconds != null && (seconds < 0 || seconds > MAX_CLIP_SECONDS)) {
+            throw new ApiException("VALIDATION_ERROR", "알람 전후 녹화 시간은 0초에서 10,800초 사이여야 합니다.");
+        }
+    }
+
+    private int clipValue(Integer seconds) {
+        return seconds == null ? DEFAULT_CLIP_SECONDS : seconds;
+    }
 }

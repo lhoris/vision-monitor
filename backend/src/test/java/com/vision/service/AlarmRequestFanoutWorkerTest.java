@@ -48,6 +48,9 @@ class AlarmRequestFanoutWorkerTest {
         AlarmRule rule = new AlarmRule();
         rule.setId(20L);
         rule.setCode("MODEL_WARNING");
+        rule.setCategory("MODEL");
+        rule.setClipBeforeSeconds(10);
+        rule.setClipAfterSeconds(20);
         rule.setAppMessageTemplate("[{{severity}}] {{message}} / 카메라 {{cameraId}}");
         when(ruleRepository.findByCodeIgnoreCaseAndDataEndStatus("MODEL_WARNING", "N")).thenReturn(java.util.Optional.of(rule));
         AlarmRuleUser ruleUser = new AlarmRuleUser();
@@ -64,5 +67,7 @@ class AlarmRequestFanoutWorkerTest {
         assertEquals(10L, captor.getValue().getAlarmRequestId());
         assertEquals(7L, captor.getValue().getTargetUserId());
         assertEquals("[warning] 경고 / 카메라 ", captor.getValue().getMessage());
+        assertEquals(10, captor.getValue().getClipBeforeSeconds());
+        assertEquals(20, captor.getValue().getClipAfterSeconds());
     }
 }
