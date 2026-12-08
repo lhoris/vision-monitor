@@ -30,11 +30,22 @@ SET @camera_id = 1;
 SET @severity = 'warning';
 SET @alarm_message = '모델 알람이 발생했습니다.';
 SET @occurred_timestamp = '2026-12-08 15:30:00';
+SET @audit_timestamp = CURRENT_TIMESTAMP;
 
 INSERT INTO TB_M26_ALARM_REQ (
     CREATED_OBJECT_TYPE,
     CREATED_OBJECT_ID,
     CREATED_PROGRAM_ID,
+    CREATED_TIMESTAMP,
+    LAST_UPDATED_OBJECT_TYPE,
+    LAST_UPDATED_OBJECT_ID,
+    LAST_UPDATED_PROGRAM_ID,
+    LAST_UPDATED_TIMESTAMP,
+    DATA_END_STATUS,
+    DATA_END_OBJECT_TYPE,
+    DATA_END_OBJECT_ID,
+    DATA_END_PROGRAM_ID,
+    DATA_END_TIMESTAMP,
     ALARM_RULE_ID,
     ALARM_CODE,
     ALARM_SEVERITY,
@@ -48,6 +59,16 @@ SELECT
     'M',
     CAST(@model_process_id AS CHAR),
     'MODEL_PROCESS',
+    @audit_timestamp,
+    'M',
+    CAST(@model_process_id AS CHAR),
+    'MODEL_PROCESS',
+    @audit_timestamp,
+    'N',
+    NULL,
+    NULL,
+    NULL,
+    NULL,
     r.ALARM_RULE_ID,
     r.ALARM_CODE,
     @severity,
@@ -73,6 +94,7 @@ WHERE UPPER(r.ALARM_CODE) = UPPER(@alarm_code)
   );
 
 SELECT ROW_COUNT() AS inserted_count;
+SET @alarm_req_id = LAST_INSERT_ID();
 
 COMMIT;
 ```
@@ -152,6 +174,45 @@ WHERE ALARM_REQ_ID = (
 | `OCCURRED_TIMESTAMP` | 알람 발생 시각. `DATETIME` 형식입니다. |
 | `ALARM_CONTEXT` | JSON 형식의 모델·영상 문맥입니다. `cameraId`, `modelProcessId`를 포함해야 합니다. |
 
+## Audit 컬럼 입력 기준
+
+JPA 저장 시에는 `AuditEntityListener`가 audit 값을 자동으로 채우지만, 직접 INSERT 시에는 자동 처리되지 않습니다. 신규 알람 요청은 아래 기준으로 입력합니다.
+
+| 컬럼 | 직접 INSERT 값 |
+|---|---|
+| `CREATED_OBJECT_TYPE` | `M` (모델 프로세스) |
+| `CREATED_OBJECT_ID` | 모델 프로세스 ID 문자열 |
+| `CREATED_PROGRAM_ID` | `MODEL_PROCESS` |
+| `CREATED_TIMESTAMP` | INSERT 실행 시각 |
+| `LAST_UPDATED_OBJECT_TYPE` | 생성 시에는 `M` |
+| `LAST_UPDATED_OBJECT_ID` | 모델 프로세스 ID 문자열 |
+| `LAST_UPDATED_PROGRAM_ID` | `MODEL_PROCESS` |
+| `LAST_UPDATED_TIMESTAMP` | INSERT 실행 시각 |
+| `DATA_END_STATUS` | `N` (사용 중) |
+| `DATA_END_OBJECT_TYPE` | 신규 등록 시 `NULL` |
+| `DATA_END_OBJECT_ID` | 신규 등록 시 `NULL` |
+| `DATA_END_PROGRAM_ID` | 신규 등록 시 `NULL` |
+| `DATA_END_TIMESTAMP` | 신규 등록 시 `NULL` |
+
+`OCCURRED_TIMESTAMP`는 알람이 실제 발생한 시각이고, `CREATED_TIMESTAMP`와 `LAST_UPDATED_TIMESTAMP`는 DB에 요청 원장을 등록한 audit 시각이므로 서로 다를 수 있습니다.
+
+알람 요청을 종료 처리할 때는 삭제하지 말고 다음과 같이 데이터 종료 audit을 남깁니다.
+
+```sql
+UPDATE TB_M26_ALARM_REQ
+SET DATA_END_STATUS = 'Y',
+    DATA_END_OBJECT_TYPE = 'M',
+    DATA_END_OBJECT_ID = CAST(@model_process_id AS CHAR),
+    DATA_END_PROGRAM_ID = 'MODEL_PROCESS',
+    DATA_END_TIMESTAMP = CURRENT_TIMESTAMP,
+    LAST_UPDATED_OBJECT_TYPE = 'M',
+    LAST_UPDATED_OBJECT_ID = CAST(@model_process_id AS CHAR),
+    LAST_UPDATED_PROGRAM_ID = 'MODEL_PROCESS',
+    LAST_UPDATED_TIMESTAMP = CURRENT_TIMESTAMP
+WHERE ALARM_REQ_ID = @alarm_req_id
+  AND DATA_END_STATUS = 'N';
+```
+
 ## 주의사항
 
 - `TB_M26_ALARM_REQ`에는 전·후 녹화 초를 저장하지 않습니다. 녹화 시간은 알람 기준에서 읽어 `TB_M26_ALARM_LOG` 생성 시 snapshot됩니다.
@@ -160,4 +221,6 @@ WHERE ALARM_REQ_ID = (
 - `ALARM_CODE`와 `ALARM_RULE_ID`가 서로 다른 기준을 가리키지 않도록 해야 합니다. 워커는 실제 처리 시 `ALARM_CODE`로 활성 기준을 다시 조회합니다.
 - `ALARM_CONTEXT`에 `cameraId`가 없으면 알람 자체는 생성될 수 있지만 화면 확대 보기에서 자동 녹화 재생 대상을 찾을 수 없습니다.
 - 직접 INSERT 방식은 `/api/alarms/events`의 입력 검증을 우회하므로, 필수값·코드·중복·영상 문맥을 모델 프로세스에서 직접 보장해야 합니다.
+- `ALARM_REQ_ID`는 AUTO_INCREMENT이므로 직접 입력하지 않습니다. INSERT 후 생성된 ID가 필요하면 같은 DB 세션에서 `LAST_INSERT_ID()`를 사용합니다.
+- `DATA_END_STATUS = 'Y'`인 요청은 신규 처리 대상이 아니므로, 운영 중인 요청은 반드시 `N`으로 등록합니다.
 
