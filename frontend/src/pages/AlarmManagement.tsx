@@ -516,12 +516,6 @@ export default function AlarmManagement() {
                   <th className={`w-56 ${headerCell}`}>
                     {t("alarmManagement.columns.description")}
                   </th>
-                  <th className={`w-32 ${headerCell}`}>
-                    {t("alarmManagement.columns.clipBefore")}
-                  </th>
-                  <th className={`w-32 ${headerCell}`}>
-                    {t("alarmManagement.columns.clipAfter")}
-                  </th>
                   <th className={`w-36 ${headerCell}`}>
                     {t("alarmManagement.columns.acknowledgement")}
                   </th>
@@ -606,46 +600,6 @@ export default function AlarmManagement() {
                       className={bodyCell}
                       onClick={(event) => event.stopPropagation()}
                     >
-                      <input
-                        type="number"
-                        min={0}
-                        max={10800}
-                        step={1}
-                        value={type.clipBeforeSeconds ?? 0}
-                        disabled={type.category === "GENERAL"}
-                        onChange={(event) =>
-                          updateType(type.id, {
-                            clipBeforeSeconds: event.target.value === "" ? 0 : Number(event.target.value),
-                          })
-                        }
-                        className="h-8 w-full border border-slate-300 px-2 text-right text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-600 dark:bg-slate-900 dark:disabled:bg-slate-700"
-                        aria-label={t("alarmManagement.columns.clipBefore")}
-                      />
-                    </td>
-                    <td
-                      className={bodyCell}
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      <input
-                        type="number"
-                        min={0}
-                        max={10800}
-                        step={1}
-                        value={type.clipAfterSeconds ?? 0}
-                        disabled={type.category === "GENERAL"}
-                        onChange={(event) =>
-                          updateType(type.id, {
-                            clipAfterSeconds: event.target.value === "" ? 0 : Number(event.target.value),
-                          })
-                        }
-                        className="h-8 w-full border border-slate-300 px-2 text-right text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-600 dark:bg-slate-900 dark:disabled:bg-slate-700"
-                        aria-label={t("alarmManagement.columns.clipAfter")}
-                      />
-                    </td>
-                    <td
-                      className={bodyCell}
-                      onClick={(event) => event.stopPropagation()}
-                    >
                       <select
                         value={type.acknowledgementScope}
                         onChange={(event) =>
@@ -687,6 +641,46 @@ export default function AlarmManagement() {
                           {t("alarmManagement.model")}
                         </option>
                       </select>
+                    </td>
+                    <td
+                      className={bodyCell}
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <input
+                        type="number"
+                        min={0}
+                        max={10800}
+                        step={1}
+                        value={type.clipBeforeSeconds ?? 0}
+                        disabled={type.category === "GENERAL"}
+                        onChange={(event) =>
+                          updateType(type.id, {
+                            clipBeforeSeconds: event.target.value === "" ? 0 : Number(event.target.value),
+                          })
+                        }
+                        className="h-8 w-full border border-slate-300 px-2 text-right text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-600 dark:bg-slate-900 dark:disabled:bg-slate-700"
+                        aria-label={t("alarmManagement.columns.clipBefore")}
+                      />
+                    </td>
+                    <td
+                      className={bodyCell}
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <input
+                        type="number"
+                        min={0}
+                        max={10800}
+                        step={1}
+                        value={type.clipAfterSeconds ?? 0}
+                        disabled={type.category === "GENERAL"}
+                        onChange={(event) =>
+                          updateType(type.id, {
+                            clipAfterSeconds: event.target.value === "" ? 0 : Number(event.target.value),
+                          })
+                        }
+                        className="h-8 w-full border border-slate-300 px-2 text-right text-sm disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-600 dark:bg-slate-900 dark:disabled:bg-slate-700"
+                        aria-label={t("alarmManagement.columns.clipAfter")}
+                      />
                     </td>
                   </tr>
                 ))}
