@@ -522,6 +522,12 @@ export default function AlarmManagement() {
                   <th className={`w-28 ${headerCell}`}>
                     {t("alarmManagement.columns.category")}
                   </th>
+                  <th className={`w-32 ${headerCell}`}>
+                    {t("alarmManagement.columns.clipBefore")}
+                  </th>
+                  <th className={`w-32 ${headerCell}`}>
+                    {t("alarmManagement.columns.clipAfter")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
