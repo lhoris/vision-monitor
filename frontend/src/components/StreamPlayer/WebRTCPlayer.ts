@@ -14,15 +14,22 @@ import { StreamPlayer } from './StreamPlayer'
  * WHEP 클라이언트 구현
  */
 class WHEPClient {
+  private static readonly DEFAULT_ICE_GATHERING_TIMEOUT_MS = 300
   private peerConnection: RTCPeerConnection | null = null
   private whepUrl: string
   private iceServers: RTCIceServer[]
+  private iceGatheringTimeoutMs: number
   private iceGatheringTimeout: ReturnType<typeof setTimeout> | null = null
   private iceGatheringStateChangeHandler: (() => void) | null = null
 
-  constructor(whepUrl: string, iceServers: RTCIceServer[] = []) {
+  constructor(
+    whepUrl: string,
+    iceServers: RTCIceServer[] = [],
+    iceGatheringTimeoutMs = WHEPClient.DEFAULT_ICE_GATHERING_TIMEOUT_MS
+  ) {
     this.whepUrl = whepUrl
     this.iceServers = iceServers
+    this.iceGatheringTimeoutMs = Math.max(0, iceGatheringTimeoutMs)
   }
 
   /**
@@ -114,17 +121,23 @@ class WHEPClient {
         this.iceGatheringStateChangeHandler = null
       }
 
-      this.iceGatheringTimeout = setTimeout(() => {
-        cleanup()
-        resolve()
-      }, 1000)
-
       this.iceGatheringStateChangeHandler = () => {
         if (this.peerConnection?.iceGatheringState === 'complete') {
           cleanup()
           resolve()
         }
       }
+
+      if (this.peerConnection?.iceGatheringState === 'complete') {
+        cleanup()
+        resolve()
+        return
+      }
+
+      this.iceGatheringTimeout = setTimeout(() => {
+        cleanup()
+        resolve()
+      }, this.iceGatheringTimeoutMs)
 
       this.peerConnection?.addEventListener(
         'icegatheringstatechange',
@@ -286,7 +299,11 @@ export class WebRTCPlayer extends StreamPlayer {
   private async setupWebRTC(): Promise<void> {
     try {
       const whepUrl = this.webrtcConfig.whepUrl || this.url
-      const client = new WHEPClient(whepUrl, this.webrtcConfig.iceServers)
+      const client = new WHEPClient(
+        whepUrl,
+        this.webrtcConfig.iceServers,
+        this.webrtcConfig.iceGatheringTimeoutMs
+      )
       this.whepClient = client
 
       const peerConnection = await client.connect(

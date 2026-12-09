@@ -43,14 +43,24 @@ describe('LiveStreamPlayer', () => {
 
   it('reports a loaded stream page as playing for the live status indicator', () => {
     const onStateChange = vi.fn()
+    vi.useFakeTimers()
 
-    render(<LiveStreamPlayer camera={camera} onStateChange={onStateChange} />)
+    try {
+      render(<LiveStreamPlayer camera={camera} onStateChange={onStateChange} />)
 
-    act(() => {
-      screen.getByTitle('Camera 1 stream').dispatchEvent(new Event('load'))
-    })
+      act(() => {
+        screen.getByTitle('Camera 1 stream').dispatchEvent(new Event('load'))
+      })
+      expect(onStateChange).not.toHaveBeenCalled()
 
-    expect(onStateChange).toHaveBeenCalledWith('playing')
+      act(() => {
+        vi.advanceTimersByTime(2000)
+      })
+
+      expect(onStateChange).toHaveBeenCalledWith('playing')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('renders normal stream urls through StreamPlayerComponent', () => {

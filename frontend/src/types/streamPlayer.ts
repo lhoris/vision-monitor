@@ -176,6 +176,8 @@ export interface CaptionTrack {
  */
 export interface WebRTCConfig {
   iceServers?: RTCIceServer[]
+  /** Maximum time to wait for ICE gathering before sending the WHEP offer. */
+  iceGatheringTimeoutMs?: number
   enableDataChannel?: boolean
   offerOptions?: RTCOfferOptions
   answerOptions?: RTCAnswerOptions
