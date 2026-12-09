@@ -26,6 +26,7 @@ START TRANSACTION;
 SET @alarm_code = 'MODEL_WARNING';
 SET @source_event_id = 'MODEL-12-20261208-000001';
 SET @model_process_id = 12;
+SET @video_source_id = 1;
 SET @camera_id = 1;
 SET @severity = 'warning';
 SET @alarm_message = '모델 알람이 발생했습니다.';
@@ -82,6 +83,7 @@ SELECT
     JSON_OBJECT(
         'sourceType', 'MODEL',
         'modelProcessId', @model_process_id,
+        'videoSourceId', @video_source_id,
         'cameraId', @camera_id
     )
 FROM TB_M26_ALARM_RULE r
@@ -220,6 +222,7 @@ WHERE ALARM_REQ_ID = @alarm_req_id
 - 수신자 설정이 없거나 수신자가 비활성 상태이면 알람 로그가 생성되지 않습니다.
 - `ALARM_CODE`와 `ALARM_RULE_ID`가 서로 다른 기준을 가리키지 않도록 해야 합니다. 워커는 실제 처리 시 `ALARM_CODE`로 활성 기준을 다시 조회합니다.
 - `ALARM_CONTEXT`에 `cameraId`가 없으면 알람 자체는 생성될 수 있지만 화면 확대 보기에서 자동 녹화 재생 대상을 찾을 수 없습니다.
+- `ALARM_CONTEXT`에는 `modelProcessId`, `videoSourceId`, `cameraId`를 함께 넣어야 영상별 알람 이력 필터링과 녹화 대상 식별이 정확해집니다.
 - 직접 INSERT 방식은 `/api/alarms/events`의 입력 검증을 우회하므로, 필수값·코드·중복·영상 문맥을 모델 프로세스에서 직접 보장해야 합니다.
 - `ALARM_REQ_ID`는 AUTO_INCREMENT이므로 직접 입력하지 않습니다. INSERT 후 생성된 ID가 필요하면 같은 DB 세션에서 `LAST_INSERT_ID()`를 사용합니다.
 - `DATA_END_STATUS = 'Y'`인 요청은 신규 처리 대상이 아니므로, 운영 중인 요청은 반드시 `N`으로 등록합니다.

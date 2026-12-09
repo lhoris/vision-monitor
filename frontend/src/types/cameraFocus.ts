@@ -91,7 +91,10 @@ export type CameraEventStatus = 'active' | 'ended' | 'acknowledged'
 export interface CameraEventDto {
   eventId: number
   cameraId: number
+  modelProcessId?: number | null
+  videoSourceId?: number | null
   eventType: string
+  alarmName?: string | null
   severity: CameraEventSeverity
   title: string
   occurredAt: string

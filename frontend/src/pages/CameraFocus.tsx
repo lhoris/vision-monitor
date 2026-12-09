@@ -198,6 +198,8 @@ export default function CameraFocus() {
   )
   const { events, eventsError } = useCameraFocusEvents({
     cameraId: apiCameraId,
+    modelProcessId: activeModelProcessId,
+    videoSourceId: metadataSourceId,
     enabled: routeState.mode === 'recording',
     range: eventRange,
   })

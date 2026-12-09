@@ -41,6 +41,7 @@ class AlarmRequestFanoutWorkerTest {
         request.setMessage("경고");
         request.setSourceEventId("event-1");
         request.setOccurredTimestamp(LocalDateTime.now());
+        request.setContext("{\"modelProcessId\":12,\"videoSourceId\":1}");
         UserAccount admin = UserAccount.builder().id(7L).username("admin").accountStatus("active").build();
         admin.setDataEndStatus("N");
         when(requestRepository.findTop100ByOrderByIdAsc()).thenReturn(List.of(request));
@@ -49,6 +50,7 @@ class AlarmRequestFanoutWorkerTest {
         rule.setId(20L);
         rule.setCode("MODEL_WARNING");
         rule.setCategory("MODEL");
+        rule.setNameKo("모델 경고");
         rule.setClipBeforeSeconds(10);
         rule.setClipAfterSeconds(20);
         rule.setAppMessageTemplate("[{{severity}}] {{message}} / 카메라 {{cameraId}}");
@@ -69,5 +71,8 @@ class AlarmRequestFanoutWorkerTest {
         assertEquals("[warning] 경고 / 카메라 ", captor.getValue().getMessage());
         assertEquals(10, captor.getValue().getClipBeforeSeconds());
         assertEquals(20, captor.getValue().getClipAfterSeconds());
+        assertEquals("모델 경고", captor.getValue().getAlarmName());
+        assertEquals(12L, captor.getValue().getModelProcessId());
+        assertEquals(1L, captor.getValue().getVideoSourceId());
     }
 }

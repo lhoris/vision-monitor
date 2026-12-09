@@ -22,7 +22,9 @@ export interface Event {
   id: number
   cameraId: number
   modelProcessId?: number | null
+  videoSourceId?: number | null
   type: string
+  alarmName?: string | null
   severity: 'low' | 'medium' | 'warning' | 'high' | 'critical'
   description: string
   timestamp: Date

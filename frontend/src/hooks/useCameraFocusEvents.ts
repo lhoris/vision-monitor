@@ -4,6 +4,8 @@ import type { CameraEventDto, CameraEventsRange } from '@/types/cameraFocus'
 
 interface UseCameraFocusEventsOptions {
   cameraId: number | null
+  modelProcessId?: number | null
+  videoSourceId?: number | null
   enabled: boolean
   range: CameraEventsRange
 }
@@ -16,6 +18,8 @@ export interface UseCameraFocusEventsResult {
 
 export function useCameraFocusEvents({
   cameraId,
+  modelProcessId,
+  videoSourceId,
   enabled,
   range,
 }: UseCameraFocusEventsOptions): UseCameraFocusEventsResult {
@@ -37,7 +41,7 @@ export function useCameraFocusEvents({
       setEventsLoading(true)
       setEventsError(null)
 
-      const response = await focusApiService.getCameraEvents(cameraId, range)
+      const response = await focusApiService.getCameraEvents(cameraId, range, modelProcessId, videoSourceId)
       if (!cancelled) {
         setEvents(response.success ? response.data?.content ?? [] : [])
         setEventsError(response.success ? null : response.error ?? 'UNKNOWN')
@@ -50,7 +54,7 @@ export function useCameraFocusEvents({
     return () => {
       cancelled = true
     }
-  }, [cameraId, enabled, range])
+  }, [cameraId, enabled, modelProcessId, videoSourceId, range])
 
   return {
     events,

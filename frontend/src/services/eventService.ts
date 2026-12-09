@@ -72,10 +72,16 @@ class EventService {
 
   async getCameraFocusEvents(
     cameraId: number,
-    range: CameraEventsRange
+    range: CameraEventsRange,
+    modelProcessId?: number | null,
+    videoSourceId?: number | null,
   ): Promise<ApiResponse<CameraEventListDto>> {
     try {
-      const alarms = getResponseData(await apiClient.get<Event[]>('/alarms'), [])
+      const alarms = getResponseData(await apiClient.get<Event[]>('/alarms', {
+        cameraId,
+        ...(modelProcessId != null ? { modelProcessId } : {}),
+        ...(videoSourceId != null ? { videoSourceId } : {}),
+      }), [])
         .map(normalizeEvent)
         .filter((event) => event.cameraId === cameraId)
         .filter((event) => {
@@ -261,9 +267,12 @@ function toCameraEventDto(event: Event): CameraEventListDto['content'][number] {
   return {
     eventId: event.id,
     cameraId: event.cameraId,
+    modelProcessId: event.modelProcessId,
+    videoSourceId: event.videoSourceId,
     eventType: event.type,
+    alarmName: event.alarmName,
     severity: event.severity === 'critical' ? 'critical' : event.severity === 'high' ? 'warning' : 'info',
-    title: event.description,
+    title: event.alarmName || event.description,
     occurredAt: occurredAt.toISOString(),
     endedAt: null,
     status: event.acknowledged ? 'acknowledged' : 'active',
