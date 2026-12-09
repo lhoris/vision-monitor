@@ -28,6 +28,11 @@ export function LiveStreamPlayer({
         className={`border-0 ${className}`}
         allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
         allowFullScreen
+        onLoad={() => onStateChange?.('playing')}
+        onError={() => onError?.({
+          type: 'NETWORK_ERROR',
+          message: 'Failed to load go2rtc stream page',
+        })}
       />
     )
   }

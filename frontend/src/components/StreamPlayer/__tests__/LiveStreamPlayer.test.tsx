@@ -41,6 +41,18 @@ describe('LiveStreamPlayer', () => {
     expect(iframe).toHaveClass('h-full')
   })
 
+  it('reports a loaded stream page as playing for the live status indicator', () => {
+    const onStateChange = vi.fn()
+
+    render(<LiveStreamPlayer camera={camera} onStateChange={onStateChange} />)
+
+    act(() => {
+      screen.getByTitle('Camera 1 stream').dispatchEvent(new Event('load'))
+    })
+
+    expect(onStateChange).toHaveBeenCalledWith('playing')
+  })
+
   it('renders normal stream urls through StreamPlayerComponent', () => {
     render(
       <LiveStreamPlayer
