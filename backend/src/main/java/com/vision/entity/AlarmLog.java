@@ -34,6 +34,9 @@ public class AlarmLog extends BaseAudit {
     @Column(name = "ALARM_TYPE", nullable = false, length = 50)
     private String alarmType;
 
+    @Column(name = "ALARM_NAME", length = 100)
+    private String alarmName;
+
     @Column(name = "ALARM_SEVERITY", nullable = false, length = 20)
     private String severity;
 
@@ -61,6 +64,15 @@ public class AlarmLog extends BaseAudit {
 
     @Column(name = "ALARM_CONTEXT", columnDefinition = "TEXT")
     private String context;
+
+    @Column(name = "MODEL_PROCESS_ID")
+    private Long modelProcessId;
+
+    @Column(name = "VIDEO_SOURCE_ID")
+    private Long videoSourceId;
+
+    @Column(name = "CAMERA_ID")
+    private Long cameraId;
 
     @Column(name = "SOURCE_EVENT_ID", length = 100)
     private String sourceEventId;

@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -92,10 +93,15 @@ public class AlarmController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<AlarmLogDto>>> history(
-            @RequestAttribute(AuthSessionInterceptor.AUTHENTICATED_USER_ATTRIBUTE) AuthenticatedUserDto user
+            @RequestAttribute(AuthSessionInterceptor.AUTHENTICATED_USER_ATTRIBUTE) AuthenticatedUserDto user,
+            @RequestParam(required = false) Long modelProcessId,
+            @RequestParam(required = false) Long videoSourceId,
+            @RequestParam(required = false) Long cameraId
     ) {
-        List<AlarmLogDto> alarms = alarmLogRepository.findByTargetUserIdAndDataEndStatusOrderByOccurredTimestampDesc(
-                user.id(), "N").stream().map(AlarmLogDto::from).toList();
+        List<AlarmLog> logs = modelProcessId == null && videoSourceId == null && cameraId == null
+                ? alarmLogRepository.findByTargetUserIdAndDataEndStatusOrderByOccurredTimestampDesc(user.id(), "N")
+                : alarmLogRepository.findHistoryByMediaContext(user.id(), "N", modelProcessId, videoSourceId, cameraId);
+        List<AlarmLogDto> alarms = logs.stream().map(AlarmLogDto::from).toList();
         return ResponseEntity.ok(ApiResponse.success(alarms));
     }
 

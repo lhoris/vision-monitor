@@ -10,6 +10,9 @@ import com.vision.repository.AlarmRequestRepository;
 import com.vision.repository.AlarmRuleRepository;
 import com.vision.repository.AlarmRuleUserRepository;
 import com.vision.repository.UserAccountRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -32,6 +35,7 @@ public class AlarmRequestFanoutWorker {
     private final UserAccountRepository userRepository;
     private final AlarmRuleUserRepository alarmRuleUserRepository;
     private final AlarmTemplateRenderer templateRenderer = new AlarmTemplateRenderer();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Scheduled(fixedDelayString = "${vision.alarm.fanout.fixed-delay-ms:3000}")
     public void processPendingRequests() {
@@ -50,6 +54,9 @@ public class AlarmRequestFanoutWorker {
         Map<Long, AlarmRuleUser> preferences = configured.stream()
                 .collect(Collectors.toMap(AlarmRuleUser::getUserId, Function.identity(), (first, ignored) -> first));
         List<UserAccount> recipients = recipients(request.getAlarmCode(), preferences);
+        Long modelProcessId = contextLong(request.getContext(), "modelProcessId");
+        Long videoSourceId = contextLong(request.getContext(), "videoSourceId");
+        Long cameraId = contextLong(request.getContext(), "cameraId");
         for (UserAccount recipient : recipients) {
             if (alarmLogRepository.existsByAlarmRequestIdAndTargetUserId(request.getId(), recipient.getId())) continue;
             AlarmRuleUser preference = preferences.get(recipient.getId());
@@ -59,6 +66,7 @@ public class AlarmRequestFanoutWorker {
             alarmLogRepository.save(AlarmLog.builder()
                     .alarmRequestId(request.getId())
                     .alarmType(request.getAlarmCode())
+                    .alarmName(alarmName(rule))
                     .severity(request.getSeverity())
                     .message(rendered.getAppMessage())
                     .alarmGroupId(request.getAlarmGroupId())
@@ -66,6 +74,9 @@ public class AlarmRequestFanoutWorker {
                     .occurredTimestamp(request.getOccurredTimestamp())
                     .targetUserId(recipient.getId())
                     .context(request.getContext())
+                    .modelProcessId(modelProcessId)
+                    .videoSourceId(videoSourceId)
+                    .cameraId(cameraId)
                     .appStatus(app ? "PENDING" : "SKIPPED")
                     .emailStatus(email ? "PENDING" : "SKIPPED")
                     .teamsStatus(teams ? "PENDING" : "SKIPPED")
@@ -96,5 +107,24 @@ public class AlarmRequestFanoutWorker {
 
     private int clipValue(Integer value) {
         return value == null ? 0 : Math.max(0, Math.min(value, 10_800));
+    }
+
+    private String alarmName(AlarmRule rule) {
+        if (rule.getNameKo() != null && !rule.getNameKo().isBlank()) return rule.getNameKo();
+        if (rule.getName() != null && !rule.getName().isBlank()) return rule.getName();
+        return rule.getCode();
+    }
+
+    private Long contextLong(String context, String key) {
+        if (context == null || context.isBlank()) return null;
+        try {
+            Map<String, Object> values = objectMapper.readValue(context, new TypeReference<Map<String, Object>>() { });
+            Object value = values.get(key);
+            if (value == null) return null;
+            long parsed = Long.parseLong(String.valueOf(value));
+            return parsed > 0 ? parsed : null;
+        } catch (JsonProcessingException | NumberFormatException ignored) {
+            return null;
+        }
     }
 }

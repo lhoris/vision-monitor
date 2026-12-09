@@ -15,7 +15,9 @@ public record AlarmLogDto(
         Long id,
         Long cameraId,
         Long modelProcessId,
+        Long videoSourceId,
         String type,
+        String alarmName,
         String severity,
         String description,
         String timestamp,
@@ -39,13 +41,19 @@ public record AlarmLogDto(
                 }
             }
         }
-        Long modelProcessId = parseLongValue(metadata.get("modelProcessId"));
-        Long cameraId = parseLongValue(metadata.get("cameraId"));
+        Long modelProcessId = alarmLog.getModelProcessId() == null
+                ? parseLongValue(metadata.get("modelProcessId")) : alarmLog.getModelProcessId();
+        Long cameraId = alarmLog.getCameraId() == null
+                ? parseLongValue(metadata.get("cameraId")) : alarmLog.getCameraId();
+        Long videoSourceId = alarmLog.getVideoSourceId() == null
+                ? parseLongValue(metadata.get("videoSourceId")) : alarmLog.getVideoSourceId();
         return new AlarmLogDto(
                 alarmLog.getId(),
                 cameraId == null ? 0L : cameraId,
                 modelProcessId,
+                videoSourceId,
                 alarmLog.getAlarmType(),
+                alarmLog.getAlarmName() == null ? alarmLog.getAlarmType() : alarmLog.getAlarmName(),
                 alarmLog.getSeverity(),
                 PrivacyMasking.alarmMessage(alarmLog.getMessage()),
                 alarmLog.getOccurredTimestamp() == null ? null : alarmLog.getOccurredTimestamp().toInstant(ZoneOffset.UTC).toString(),
