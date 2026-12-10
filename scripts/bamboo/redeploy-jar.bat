@@ -1,4 +1,6 @@
 @echo off
+rem 한글 주석과 메시지를 UTF-8로 표시하기 위한 Windows 코드페이지 설정
+chcp 65001 >nul
 setlocal EnableExtensions EnableDelayedExpansion
 
 rem ================================================================
@@ -55,7 +57,7 @@ rem Windows의 taskkill을 /F 없이 실행하면 먼저 정상 종료를 요청
 rem 정상 종료하지 않는 경우 최대 60초 동안 기다린 후 강제 종료합니다.
 echo 실행 중인 Vision Monitor 프로세스를 종료하는 중...
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$ErrorActionPreference = 'Stop'; $pattern = '(?i)vision-monitor[^ ]*\.jar'; $processes = @(Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'java.exe' -or $_.Name -eq 'javaw.exe') -and $_.CommandLine -match $pattern }); if ($processes.Count -eq 0) { Write-Output '실행 중인 Vision Monitor JAR가 없습니다.'; exit 0 }; foreach ($process in $processes) { $pidValue = [int]$process.ProcessId; Write-Output ('PID ' + $pidValue + ' 정상 종료 요청...'); Start-Process -FilePath 'taskkill.exe' -ArgumentList @('/PID', $pidValue, '/T') -Wait -NoNewWindow; $deadline = (Get-Date).AddSeconds(60); while ((Get-Date) -lt $deadline -and (Get-Process -Id $pidValue -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 1 }; if (Get-Process -Id $pidValue -ErrorAction SilentlyContinue) { Write-Output ('PID ' + $pidValue + '가 60초 안에 종료되지 않아 강제 종료합니다.'); Start-Process -FilePath 'taskkill.exe' -ArgumentList @('/F', '/PID', $pidValue, '/T') -Wait -NoNewWindow; Start-Sleep -Seconds 1 }; if (Get-Process -Id $pidValue -ErrorAction SilentlyContinue) { throw ('PID ' + $pidValue + '를 종료하지 못했습니다.') } }; Write-Output '기존 Vision Monitor 프로세스 종료 완료.'"
+  "$ErrorActionPreference = 'Stop'; $pattern = '(?i)vision-monitor[^ ]*\.jar'; $processes = @(Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'java.exe' -or $_.Name -eq 'javaw.exe') -and $_.CommandLine -match $pattern }); if ($processes.Count -eq 0) { Write-Output '실행 중인 Vision Monitor JAR가 없습니다.'; exit 0 }; foreach ($process in $processes) { $pidValue = [int]$process.ProcessId; Write-Output ('PID ' + $pidValue + ' 정상 종료 요청...'); Start-Process -FilePath 'taskkill.exe' -ArgumentList @('/PID', $pidValue) -Wait -NoNewWindow; $deadline = (Get-Date).AddSeconds(60); while ((Get-Date) -lt $deadline -and (Get-Process -Id $pidValue -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 1 }; if (Get-Process -Id $pidValue -ErrorAction SilentlyContinue) { Write-Output ('PID ' + $pidValue + '가 60초 안에 종료되지 않아 강제 종료합니다.'); Stop-Process -Id $pidValue -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }; if (Get-Process -Id $pidValue -ErrorAction SilentlyContinue) { Start-Process -FilePath 'taskkill.exe' -ArgumentList @('/F', '/PID', $pidValue) -Wait -NoNewWindow; Start-Sleep -Seconds 1 }; if (Get-Process -Id $pidValue -ErrorAction SilentlyContinue) { throw ('PID ' + $pidValue + '를 종료하지 못했습니다. 관리자 권한으로 실행해 주세요.') } }; Write-Output '기존 Vision Monitor 프로세스 종료 완료.'"
 if errorlevel 1 (
   echo [오류] 기존 백엔드 종료에 실패했습니다. 배포를 중단합니다.
   exit /b 1
