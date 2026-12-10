@@ -25,6 +25,7 @@ import i18n, { getUserLanguage } from '@/i18n'
 import { ConfirmDialog, Modal } from '@/components/Common'
 import { SESSION_EXPIRED_EVENT } from '@/services/api'
 import { subscribeToAlarmStream } from '@/services/alarmSseService'
+import { parseAlarmTimestamp } from '@/services/alarmService'
 import { authService } from '@/services/authService'
 import { useTranslation } from 'react-i18next'
 import '@/styles/global.css'
@@ -125,7 +126,7 @@ export function AppRoutes() {
         ...alarm,
         cameraId: alarm.cameraId == null ? 0 : Number(alarm.cameraId),
         modelProcessId: alarm.modelProcessId == null ? null : Number(alarm.modelProcessId),
-        timestamp: alarm.timestamp instanceof Date ? alarm.timestamp : new Date(alarm.timestamp),
+        timestamp: parseAlarmTimestamp(alarm.timestamp),
       }))
     })
 

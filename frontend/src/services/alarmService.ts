@@ -2,12 +2,18 @@ import { apiClient } from './api'
 import { getResponseData } from './serviceUtils'
 import type { Event } from '@/types'
 
+export function parseAlarmTimestamp(timestamp: Date | string): Date {
+  if (timestamp instanceof Date) return timestamp
+  const kstDateTime = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/.exec(timestamp)
+  return new Date(kstDateTime ? `${kstDateTime[1]}T${kstDateTime[2]}+09:00` : timestamp)
+}
+
 function normalizeAlarm(alarm: Event): Event {
   return {
     ...alarm,
     cameraId: alarm.cameraId == null ? 0 : Number(alarm.cameraId),
     modelProcessId: alarm.modelProcessId == null ? null : Number(alarm.modelProcessId),
-    timestamp: alarm.timestamp instanceof Date ? alarm.timestamp : new Date(alarm.timestamp),
+    timestamp: parseAlarmTimestamp(alarm.timestamp),
   }
 }
 
