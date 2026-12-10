@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { ConfirmDialog, DataGridActionButton, DataGridTable, DataGridText, Toast } from "@/components/Common";
 import { acknowledgePersistedAlarm, fetchAlarmHistory, unacknowledgePersistedAlarm } from "@/store/slices/eventSlice";
+import { fetchAllCameras } from "@/store/slices/cameraSlice";
 import {
   getAlarmOffsetConfig,
   getAlarmRecordingClip,
@@ -55,6 +56,7 @@ export function Events() {
 
   useEffect(() => {
     void dispatch(fetchAlarmHistory());
+    void dispatch(fetchAllCameras());
   }, [dispatch]);
 
   const acknowledgedForUser = (event: Event) =>
