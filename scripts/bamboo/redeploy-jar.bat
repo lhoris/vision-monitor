@@ -46,11 +46,11 @@ echo.
 rem Java와 새 배포 파일을 먼저 확인합니다. 사전 검증 실패 시 기존 서비스는 건드리지 않습니다.
 if not defined JAVA_EXE (
   echo [오류] Java 실행 파일을 찾지 못했습니다. JAVA_HOME 또는 PATH를 확인하세요.
-  exit /b 1
+  goto :fail
 )
 if not exist "%SOURCE_JAR%" (
   echo [오류] 새 배포 JAR를 찾지 못했습니다: %SOURCE_JAR%
-  exit /b 1
+  goto :fail
 )
 if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
 
@@ -67,7 +67,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ErrorActionPreference = 'Stop'; $pattern = '(?i)vision-monitor[^ ]*\.jar'; $processes = @(Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'java.exe' -or $_.Name -eq 'javaw.exe') -and $_.CommandLine -match $pattern }); if ($processes.Count -eq 0) { Write-Output '실행 중인 Vision Monitor JAR가 없습니다.'; exit 0 }; foreach ($process in $processes) { $pidValue = [int]$process.ProcessId; Write-Output ('PID ' + $pidValue + ' 정상 종료 요청...'); Start-Process -FilePath 'taskkill.exe' -ArgumentList @('/PID', $pidValue) -Wait -NoNewWindow; $deadline = (Get-Date).AddSeconds(60); while ((Get-Date) -lt $deadline -and (Get-Process -Id $pidValue -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 1 }; if (Get-Process -Id $pidValue -ErrorAction SilentlyContinue) { Write-Output ('PID ' + $pidValue + '가 60초 안에 종료되지 않아 강제 종료합니다.'); Stop-Process -Id $pidValue -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }; if (Get-Process -Id $pidValue -ErrorAction SilentlyContinue) { Start-Process -FilePath 'taskkill.exe' -ArgumentList @('/F', '/PID', $pidValue) -Wait -NoNewWindow; Start-Sleep -Seconds 1 }; if (Get-Process -Id $pidValue -ErrorAction SilentlyContinue) { throw ('PID ' + $pidValue + '를 종료하지 못했습니다. 관리자 권한으로 실행해 주세요.') } }; Write-Output '기존 Vision Monitor 프로세스 종료 완료.'"
 if errorlevel 1 (
   echo [오류] 기존 백엔드 종료에 실패했습니다. 배포를 중단합니다.
-  exit /b 1
+  goto :fail
 )
 
 rem 기존 실행 JAR가 있으면 시각을 붙인 백업 파일명으로 변경합니다.
@@ -78,7 +78,7 @@ if exist "%TARGET_JAR%" (
   move /y "%TARGET_JAR%" "!BACKUP_JAR!" >nul
   if errorlevel 1 (
     echo [오류] 기존 JAR 백업에 실패했습니다. 배포를 중단합니다.
-    exit /b 1
+    goto :fail
   )
 )
 
@@ -89,7 +89,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
   "$backupDirectory = '%BACKEND_TARGET_DIR%'; $backups = @(Get-ChildItem -LiteralPath $backupDirectory -Filter 'vision-monitor-0.0.1-SNAPSHOT.jar.*.bak' -File | Sort-Object LastWriteTime -Descending); if ($backups.Count -gt %BACKUP_RETENTION_COUNT%) { $backups | Select-Object -Skip %BACKUP_RETENTION_COUNT% | Remove-Item -Force }; Write-Output ('보관 중인 JAR 백업: ' + [Math]::Min($backups.Count, %BACKUP_RETENTION_COUNT%) + '개')"
 if errorlevel 1 (
   echo [오류] 오래된 JAR 백업 정리에 실패했습니다. 배포를 중단합니다.
-  exit /b 1
+  goto :fail
 )
 
 rem 새 파일명을 실제 실행 파일명으로 변경합니다.
@@ -97,7 +97,7 @@ echo 새 JAR 설치: %TARGET_JAR%
 move /y "%SOURCE_JAR%" "%TARGET_JAR%" >nul
 if errorlevel 1 (
   echo [오류] vision-monitor.jar 이름 변경에 실패했습니다.
-  exit /b 1
+  goto :fail
 )
 
 rem 백그라운드로 Java 애플리케이션을 실행하고 표준 출력을 로그 파일에 기록합니다.
@@ -108,7 +108,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ErrorActionPreference = 'Stop'; $process = Start-Process -FilePath '%JAVA_EXE%' -ArgumentList @('-jar', '%TARGET_JAR%') -WorkingDirectory '%BACKEND_DIR%' -WindowStyle Hidden -RedirectStandardOutput '%LOG_DIR%\backend-console.log' -RedirectStandardError '%LOG_DIR%\backend-console-error.log' -PassThru; Start-Sleep -Milliseconds 500; $process.Refresh(); if ($process.HasExited) { throw ('백엔드가 즉시 종료되었습니다. 종료 코드: ' + $process.ExitCode) }"
 if errorlevel 1 (
   echo [오류] 백엔드 실행에 실패했습니다. 로그를 확인하세요: %LOG_FILE%
-  exit /b 1
+  goto :fail
 )
 
 rem 프로세스가 실제로 올라왔는지 간단히 확인합니다.
@@ -117,7 +117,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
   "$pattern = '(?i)vision-monitor[^ ]*\.jar'; if (@(Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'java.exe' -or $_.Name -eq 'javaw.exe') -and $_.CommandLine -match $pattern }).Count -eq 0) { exit 1 }"
 if errorlevel 1 (
   echo [오류] 시작 후 백엔드 프로세스를 찾지 못했습니다. 로그를 확인하세요: %LOG_FILE%
-  exit /b 1
+  goto :fail
 )
 
 echo.
@@ -126,3 +126,10 @@ echo 실행 파일: %TARGET_JAR%
 echo 로그 파일: %LOG_FILE%
 endlocal
 exit /b 0
+
+:fail
+echo.
+echo 오류 내용을 확인한 뒤 아무 키나 누르면 창이 닫힙니다.
+pause >nul
+endlocal
+exit /b 1
