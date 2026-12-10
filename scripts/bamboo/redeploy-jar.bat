@@ -34,7 +34,14 @@ if not defined MANAGEMENT_PORT set "MANAGEMENT_PORT=18080"
 set "JAVA_EXE="
 
 rem JAVA_HOME을 우선 사용하고, 없으면 PATH에서 java.exe 검색
-if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
+rem Java 경로 우선순위: 유효한 JAVA_HOME -> 서버 기본 JDK 경로 -> PATH의 java.exe
+rem 다른 사용자의 환경변수 설정에 의존하지 않도록 기본 JDK 경로를 자동으로 보정합니다.
+if defined JAVA_HOME if not exist "%JAVA_HOME%\bin\java.exe" set "JAVA_HOME="
+if not defined JAVA_HOME if exist "C:\JDK\jdk-21.0.2\bin\java.exe" set "JAVA_HOME=C:\JDK\jdk-21.0.2"
+if defined JAVA_HOME (
+  set "PATH=%JAVA_HOME%\bin;%PATH%"
+  set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
+)
 if not defined JAVA_EXE for /f "delims=" %%J in ('where java 2^>nul') do if not defined JAVA_EXE set "JAVA_EXE=%%J"
 
 echo ==========================================
