@@ -103,6 +103,9 @@ management:
     address: 127.0.0.1
     port: ${MANAGEMENT_PORT:18080}
   endpoints:
+    access:
+      # ShutdownEndpoint has default access NONE in Spring Boot 4.2.
+      default: unrestricted
     web:
       exposure:
         include: health,info,shutdown
