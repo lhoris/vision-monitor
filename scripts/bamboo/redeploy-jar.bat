@@ -5,7 +5,7 @@ rem ================================================================
 rem Vision Monitor 백엔드 JAR 재배포 스크립트
 rem
 rem 실행 전제:
-rem   1. 이 파일과 같은 배포 루트에 vision-monitor.jar가 있어야 합니다.
+rem   1. 프로젝트 루트의 backend\target에 vision-monitor.jar가 있어야 합니다.
 rem   2. Java가 JAVA_HOME 또는 PATH에 등록되어 있어야 합니다.
 rem   3. 기본 배포 루트는 scripts\bamboo의 두 단계 상위 폴더입니다.
 rem
@@ -20,9 +20,10 @@ if defined VISION_MONITOR_PROJECT_ROOT (
   set "PROJECT_ROOT=%VISION_MONITOR_PROJECT_ROOT%"
 )
 
-rem 새로 전달받은 JAR, 실제 실행할 JAR, 재배포 로그 경로
-set "SOURCE_JAR=%PROJECT_ROOT%\vision-monitor.jar"
-set "TARGET_JAR=%PROJECT_ROOT%\vision-monitor-0.0.1-SNAPSHOT.jar"
+rem backend\target 아래의 새 JAR, 실제 실행할 JAR, 재배포 로그 경로
+set "BACKEND_TARGET_DIR=%PROJECT_ROOT%\backend\target"
+set "SOURCE_JAR=%BACKEND_TARGET_DIR%\vision-monitor.jar"
+set "TARGET_JAR=%BACKEND_TARGET_DIR%\vision-monitor-0.0.1-SNAPSHOT.jar"
 set "LOG_DIR=%PROJECT_ROOT%\logs"
 set "LOG_FILE=%LOG_DIR%\backend-redeploy.log"
 set "JAVA_EXE="
