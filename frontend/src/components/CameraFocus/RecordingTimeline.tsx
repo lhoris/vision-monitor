@@ -84,6 +84,17 @@ export function RecordingTimeline({ playbackSession, events, dayStart, workArea,
       const seconds = dateToDaySeconds(event.occurredAt, dayStart)
       return isRangeOverlapping(seconds, seconds, viewRange)
     })
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    console.debug('[CameraFocus alarm timeline] marker trace', {
+      dayKey,
+      dayStart,
+      receivedEvents: events.length,
+      timelineEvents: timelineEvents.length,
+      visibleEvents: visibleEvents.length,
+      eventTimes: events.map((event) => event.occurredAt),
+    })
+  }, [dayKey, dayStart, events, timelineEvents.length, visibleEvents.length])
   const ticks = useMemo(() => createTicks(tickRange), [tickRange.to])
 
   useEffect(() => {

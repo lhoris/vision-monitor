@@ -38,6 +38,15 @@ export function useCameraFocusEvents({
       setEventsError(null)
 
       const response = await focusApiService.getCameraEvents(cameraId, range)
+      if (import.meta.env.DEV) {
+        console.debug('[CameraFocus alarm history] hook result', {
+          cameraId,
+          range,
+          success: response.success,
+          count: response.data?.content.length ?? 0,
+          error: response.error ?? null,
+        })
+      }
       if (!cancelled) {
         setEvents(response.success ? response.data?.content ?? [] : [])
         setEventsError(response.success ? null : response.error ?? 'UNKNOWN')
