@@ -100,22 +100,25 @@ class EventService {
   }
 
   async getActiveCameraAlerts(cameraId: number): Promise<ApiResponse<ActiveAlertDto[]>> {
-    const result = await this.getCameraEvents(cameraId, { status: 'active' })
-    if (!result) {
+    try {
+      const alarms = getResponseData(await apiClient.get<Event[]>('/alarms'), [])
+        .map(normalizeEvent)
+        .filter((event) => event.cameraId === cameraId)
+        .filter((event) => event.severity === 'high' || event.severity === 'critical')
+        .filter((event) => !event.acknowledged)
+        .map(toActiveAlertDto)
+      return {
+        success: true,
+        data: alarms,
+        timestamp: new Date().toISOString(),
+      }
+    } catch {
       return {
         success: false,
         error: 'CAMERA_ALERTS_UNAVAILABLE',
         message: 'Active camera alerts are unavailable.',
         timestamp: new Date().toISOString(),
       }
-    }
-    return {
-      success: true,
-      data: result.content
-        .filter((event) => event.severity === 'high' || event.severity === 'critical')
-        .filter((event) => !event.acknowledged)
-        .map(toActiveAlertDto),
-      timestamp: new Date().toISOString(),
     }
   }
 
