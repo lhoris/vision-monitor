@@ -101,7 +101,8 @@ if errorlevel 1 (
 
 rem 백그라운드로 Java 애플리케이션을 실행하고 표준 출력을 로그 파일에 기록합니다.
 echo 백엔드 시작 중...
-start "Vision Monitor" /b "%JAVA_EXE%" -jar "%TARGET_JAR%" >> "%LOG_FILE%" 2>&1
+rem 작업 디렉터리를 프로젝트 루트로 고정하여 application.yml의 상대 로그 경로도 안정적으로 관리합니다.
+start "Vision Monitor" /D "%PROJECT_ROOT%" /b "%JAVA_EXE%" -jar "%TARGET_JAR%" >> "%LOG_FILE%" 2>&1
 if errorlevel 1 (
   echo [오류] 백엔드 실행에 실패했습니다. 로그를 확인하세요: %LOG_FILE%
   exit /b 1
