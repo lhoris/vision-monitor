@@ -36,7 +36,7 @@ export function Events() {
   const user = useAppSelector((state) => state.auth.user);
   const currentUserKey = userKey(user?.id, user?.username);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("open");
   const [search, setSearch] = useState("");
   const [process, setProcess] = useState("");
   const [model, setModel] = useState("");
