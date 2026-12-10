@@ -1,0 +1,105 @@
+@echo off
+setlocal EnableExtensions EnableDelayedExpansion
+
+rem ================================================================
+rem Vision Monitor 백엔드 JAR 재배포 스크립트
+rem
+rem 실행 전제:
+rem   1. 이 파일과 같은 배포 루트에 vision-monitor.jar가 있어야 합니다.
+rem   2. Java가 JAVA_HOME 또는 PATH에 등록되어 있어야 합니다.
+rem   3. 기본 배포 루트는 scripts\bamboo의 두 단계 상위 폴더입니다.
+rem
+rem 다른 경로를 사용할 경우 Bamboo 환경변수로 지정할 수 있습니다.
+rem   VISION_MONITOR_APP_DIR=C:\vision-monitor
+rem ================================================================
+
+rem 스크립트 위치 기준으로 배포 루트 계산
+for %%I in ("%~dp0..\..") do set "DEFAULT_APP_DIR=%%~fI"
+if defined VISION_MONITOR_APP_DIR (
+  set "APP_DIR=%VISION_MONITOR_APP_DIR%"
+) else (
+  set "APP_DIR=%DEFAULT_APP_DIR%"
+)
+
+rem 새로 전달받은 JAR, 실제 실행할 JAR, 재배포 로그 경로
+set "SOURCE_JAR=%APP_DIR%\vision-monitor.jar"
+set "TARGET_JAR=%APP_DIR%\vision-monitor-0.0.1-SNAPSHOT.jar"
+set "LOG_DIR=%APP_DIR%\logs"
+set "LOG_FILE=%LOG_DIR%\backend-redeploy.log"
+set "JAVA_EXE="
+
+rem JAVA_HOME을 우선 사용하고, 없으면 PATH에서 java.exe 검색
+if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
+if not defined JAVA_EXE for /f "delims=" %%J in ('where java 2^>nul') do if not defined JAVA_EXE set "JAVA_EXE=%%J"
+
+echo ==========================================
+echo Vision Monitor - JAR Redeploy
+echo ==========================================
+echo 애플리케이션 경로: %APP_DIR%
+echo.
+
+rem Java와 새 배포 파일을 먼저 확인합니다. 사전 검증 실패 시 기존 서비스는 건드리지 않습니다.
+if not defined JAVA_EXE (
+  echo [오류] Java 실행 파일을 찾지 못했습니다. JAVA_HOME 또는 PATH를 확인하세요.
+  exit /b 1
+)
+if not exist "%SOURCE_JAR%" (
+  echo [오류] 새 배포 JAR를 찾지 못했습니다: %SOURCE_JAR%
+  exit /b 1
+)
+if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
+
+rem 실행 중인 vision-monitor*.jar 프로세스를 찾아 정상 종료를 요청합니다.
+rem Windows의 taskkill을 /F 없이 실행하면 먼저 정상 종료를 요청합니다.
+rem 정상 종료하지 않는 경우 최대 60초 동안 기다린 후 강제 종료합니다.
+echo 실행 중인 Vision Monitor 프로세스를 종료하는 중...
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$ErrorActionPreference = 'Stop'; $pattern = '(?i)vision-monitor[^ ]*\.jar'; $processes = @(Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'java.exe' -or $_.Name -eq 'javaw.exe') -and $_.CommandLine -match $pattern }); if ($processes.Count -eq 0) { Write-Output '실행 중인 Vision Monitor JAR가 없습니다.'; exit 0 }; foreach ($process in $processes) { $pidValue = [int]$process.ProcessId; Write-Output ('PID ' + $pidValue + ' 정상 종료 요청...'); Start-Process -FilePath 'taskkill.exe' -ArgumentList @('/PID', $pidValue, '/T') -Wait -NoNewWindow; $deadline = (Get-Date).AddSeconds(60); while ((Get-Date) -lt $deadline -and (Get-Process -Id $pidValue -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 1 }; if (Get-Process -Id $pidValue -ErrorAction SilentlyContinue) { Write-Output ('PID ' + $pidValue + '가 60초 안에 종료되지 않아 강제 종료합니다.'); Start-Process -FilePath 'taskkill.exe' -ArgumentList @('/F', '/PID', $pidValue, '/T') -Wait -NoNewWindow; Start-Sleep -Seconds 1 }; if (Get-Process -Id $pidValue -ErrorAction SilentlyContinue) { throw ('PID ' + $pidValue + '를 종료하지 못했습니다.') } }; Write-Output '기존 Vision Monitor 프로세스 종료 완료.'"
+if errorlevel 1 (
+  echo [오류] 기존 백엔드 종료에 실패했습니다. 배포를 중단합니다.
+  exit /b 1
+)
+
+rem 기존 실행 JAR가 있으면 시각을 붙인 백업 파일명으로 변경합니다.
+if exist "%TARGET_JAR%" (
+  for /f "delims=" %%T in ('powershell.exe -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss"') do set "BACKUP_SUFFIX=%%T"
+  set "BACKUP_JAR=%TARGET_JAR%.!BACKUP_SUFFIX!.bak"
+  echo 기존 JAR 백업: !BACKUP_JAR!
+  move /y "%TARGET_JAR%" "!BACKUP_JAR!" >nul
+  if errorlevel 1 (
+    echo [오류] 기존 JAR 백업에 실패했습니다. 배포를 중단합니다.
+    exit /b 1
+  )
+)
+
+rem 새 파일명을 실제 실행 파일명으로 변경합니다.
+echo 새 JAR 설치: %TARGET_JAR%
+move /y "%SOURCE_JAR%" "%TARGET_JAR%" >nul
+if errorlevel 1 (
+  echo [오류] vision-monitor.jar 이름 변경에 실패했습니다.
+  exit /b 1
+)
+
+rem 백그라운드로 Java 애플리케이션을 실행하고 표준 출력을 로그 파일에 기록합니다.
+echo 백엔드 시작 중...
+start "Vision Monitor" /b "%JAVA_EXE%" -jar "%TARGET_JAR%" >> "%LOG_FILE%" 2>&1
+if errorlevel 1 (
+  echo [오류] 백엔드 실행에 실패했습니다. 로그를 확인하세요: %LOG_FILE%
+  exit /b 1
+)
+
+rem 프로세스가 실제로 올라왔는지 간단히 확인합니다.
+timeout /t 2 /nobreak >nul
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$pattern = '(?i)vision-monitor[^ ]*\.jar'; if (@(Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'java.exe' -or $_.Name -eq 'javaw.exe') -and $_.CommandLine -match $pattern }).Count -eq 0) { exit 1 }"
+if errorlevel 1 (
+  echo [오류] 시작 후 백엔드 프로세스를 찾지 못했습니다. 로그를 확인하세요: %LOG_FILE%
+  exit /b 1
+)
+
+echo.
+echo 백엔드 JAR 재배포가 완료되었습니다.
+echo 실행 파일: %TARGET_JAR%
+echo 로그 파일: %LOG_FILE%
+endlocal
+exit /b 0
