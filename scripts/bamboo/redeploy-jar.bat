@@ -29,6 +29,7 @@ set "TARGET_JAR=%BACKEND_TARGET_DIR%\vision-monitor-0.0.1-SNAPSHOT.jar"
 set "LOG_DIR=%PROJECT_ROOT%\logs"
 set "LOG_FILE=%LOG_DIR%\backend-redeploy.log"
 set "BACKUP_RETENTION_COUNT=10"
+if not defined MANAGEMENT_PORT set "MANAGEMENT_PORT=18080"
 set "JAVA_EXE="
 
 rem JAVA_HOME을 우선 사용하고, 없으면 PATH에서 java.exe 검색
@@ -55,6 +56,11 @@ if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
 rem 실행 중인 vision-monitor*.jar 프로세스를 찾아 정상 종료를 요청합니다.
 rem Windows의 taskkill을 /F 없이 실행하면 먼저 정상 종료를 요청합니다.
 rem 정상 종료하지 않는 경우 최대 60초 동안 기다린 후 강제 종료합니다.
+rem Actuator shutdown은 127.0.0.1에서만 접근 가능한 로컬 관리 포트로 먼저 호출합니다.
+echo Spring Boot graceful shutdown 요청 중...
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$ErrorActionPreference = 'Stop'; try { $response = Invoke-WebRequest -Uri 'http://127.0.0.1:%MANAGEMENT_PORT%/actuator/shutdown' -Method Post -TimeoutSec 10; Write-Output ('Actuator shutdown 응답: HTTP ' + [int]$response.StatusCode); exit 0 } catch { Write-Output ('Actuator shutdown을 호출하지 못했습니다. PID 종료 절차로 계속합니다: ' + $_.Exception.Message); exit 0 }"
+
 echo 실행 중인 Vision Monitor 프로세스를 종료하는 중...
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ErrorActionPreference = 'Stop'; $pattern = '(?i)vision-monitor[^ ]*\.jar'; $processes = @(Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'java.exe' -or $_.Name -eq 'javaw.exe') -and $_.CommandLine -match $pattern }); if ($processes.Count -eq 0) { Write-Output '실행 중인 Vision Monitor JAR가 없습니다.'; exit 0 }; foreach ($process in $processes) { $pidValue = [int]$process.ProcessId; Write-Output ('PID ' + $pidValue + ' 정상 종료 요청...'); Start-Process -FilePath 'taskkill.exe' -ArgumentList @('/PID', $pidValue) -Wait -NoNewWindow; $deadline = (Get-Date).AddSeconds(60); while ((Get-Date) -lt $deadline -and (Get-Process -Id $pidValue -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 1 }; if (Get-Process -Id $pidValue -ErrorAction SilentlyContinue) { Write-Output ('PID ' + $pidValue + '가 60초 안에 종료되지 않아 강제 종료합니다.'); Stop-Process -Id $pidValue -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }; if (Get-Process -Id $pidValue -ErrorAction SilentlyContinue) { Start-Process -FilePath 'taskkill.exe' -ArgumentList @('/F', '/PID', $pidValue) -Wait -NoNewWindow; Start-Sleep -Seconds 1 }; if (Get-Process -Id $pidValue -ErrorAction SilentlyContinue) { throw ('PID ' + $pidValue + '를 종료하지 못했습니다. 관리자 권한으로 실행해 주세요.') } }; Write-Output '기존 Vision Monitor 프로세스 종료 완료.'"

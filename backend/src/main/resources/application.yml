@@ -98,12 +98,20 @@ springdoc:
     enabled: ${SPRINGDOC_ENABLED:false}
 
 management:
+  # Actuator is bound to loopback only so shutdown cannot be requested remotely.
+  server:
+    address: 127.0.0.1
+    port: ${MANAGEMENT_PORT:18080}
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,shutdown
       discovery:
         enabled: false
+  endpoint:
+    shutdown:
+      enabled: true
+      access: unrestricted
   metrics:
     export:
       simple:

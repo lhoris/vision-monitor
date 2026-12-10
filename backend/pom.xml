@@ -33,6 +33,12 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
+        <!-- Local-only operational endpoints used for graceful redeployment shutdown. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
         <!-- Bean validation for request boundary checks. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
