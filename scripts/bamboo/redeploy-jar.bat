@@ -67,7 +67,7 @@ rem 정상 종료하지 않는 경우 최대 60초 동안 기다린 후 강제 �
 rem Actuator shutdown은 127.0.0.1에서만 접근 가능한 로컬 관리 포트로 먼저 호출합니다.
 echo Spring Boot graceful shutdown 요청 중...
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$ErrorActionPreference = 'Stop'; try { $response = Invoke-WebRequest -Uri 'http://127.0.0.1:%MANAGEMENT_PORT%/actuator/shutdown' -Method Post -TimeoutSec 10; Write-Output ('Actuator shutdown 응답: HTTP ' + [int]$response.StatusCode); exit 0 } catch { Write-Output ('Actuator shutdown을 호출하지 못했습니다. PID 종료 절차로 계속합니다: ' + $_.Exception.Message); exit 0 }"
+  "$ErrorActionPreference = 'Stop'; try { $response = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:%MANAGEMENT_PORT%/actuator/shutdown' -Method Post -TimeoutSec 10; Write-Output ('Actuator shutdown 응답: HTTP ' + [int]$response.StatusCode); exit 0 } catch { Write-Output ('Actuator shutdown을 호출하지 못했습니다. PID 종료 절차로 계속합니다: ' + $_.Exception.Message); exit 0 }"
 
 echo 실행 중인 Vision Monitor 프로세스를 종료하는 중...
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
