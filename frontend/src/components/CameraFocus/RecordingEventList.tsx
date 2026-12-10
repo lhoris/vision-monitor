@@ -21,7 +21,7 @@ export function RecordingEventList({ events, selectedEventId, onSelectEvent, emp
   if (events.length === 0) return <p className="focus-recording-message border-t px-4 py-3 text-xs">{emptyMessage ?? t('cameraFocus.metadataPanel.alarmEmpty')}</p>
 
   return (
-    <div className="focus-recording-panel overflow-auto border-t px-4 py-3" aria-label={ariaLabel ?? t('cameraFocus.metadataPanel.alarmsAriaLabel')}>
+    <div className="focus-recording-panel h-full overflow-auto border-t px-4 py-3" aria-label={ariaLabel ?? t('cameraFocus.metadataPanel.alarmsAriaLabel')}>
       <table className="w-full min-w-[360px] border-separate border-spacing-0 text-left text-xs">
         <thead><tr>{displayColumns.map((column, index) => <th key={column.field} className={`border-b px-2 py-2 font-semibold ${index < displayColumns.length - 1 ? 'border-r' : ''}`}>{column.label ?? column.field}</th>)}</tr></thead>
         <tbody>

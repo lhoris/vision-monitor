@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CameraEventDto, PlaybackSessionDto, TimelineSegmentDto } from '@/types/cameraFocus'
+import { formatAlarmTimestamp } from '@/services/alarmService'
 import {
   DAY_SECONDS,
   dateToDaySeconds,
@@ -75,11 +76,11 @@ export function RecordingTimeline({ playbackSession, events, dayStart, workArea,
   const tickRange = { from: 0, to: DAY_SECONDS / zoom }
   const dayKey = dayStart.slice(0, 10)
   const visibleSegments = playbackSession.timelineSegments
-    .filter((segment) => segment.from.slice(0, 10) === dayKey)
+    .filter((segment) => formatAlarmTimestamp(segment.from).slice(0, 10) === dayKey)
     .filter((segment) => isRangeOverlapping(dateToDaySeconds(segment.from, dayStart), dateToDaySeconds(segment.to, dayStart), viewRange))
   const timelineEvents = events.length > 0 ? events : visibleSegments.length > 0 ? createMvpAlarms(dayStart, t('recordingTimeline.sampleAlarm')) : []
   const visibleEvents = timelineEvents
-    .filter((event) => event.occurredAt.slice(0, 10) === dayKey)
+    .filter((event) => formatAlarmTimestamp(event.occurredAt).slice(0, 10) === dayKey)
     .filter((event) => {
       const seconds = dateToDaySeconds(event.occurredAt, dayStart)
       return isRangeOverlapping(seconds, seconds, viewRange)
