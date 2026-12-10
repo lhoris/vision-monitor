@@ -8,6 +8,16 @@ export function parseAlarmTimestamp(timestamp: Date | string): Date {
   return new Date(kstDateTime ? `${kstDateTime[1]}T${kstDateTime[2]}+09:00` : timestamp)
 }
 
+/** Alarm timestamps are displayed as a fixed KST wall-clock value. */
+export function formatAlarmTimestamp(timestamp: Date | string): string {
+  if (typeof timestamp === 'string' && /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/.test(timestamp)) return timestamp
+  const date = timestamp instanceof Date ? timestamp : parseAlarmTimestamp(timestamp)
+  if (Number.isNaN(date.getTime())) return String(timestamp)
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(date)
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
+  return `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute}:${values.second}`
+}
+
 function normalizeAlarm(alarm: Event): Event {
   return {
     ...alarm,

@@ -128,6 +128,8 @@ export function FocusMetadataPanel({ mode = 'live', camera, metadataSourceId, er
   }
 
   const sections = profile?.sections.filter((section) => section.visible).sort((a, b) => a.order - b.order) ?? []
+  const alarmSection = profile?.sections.find((section) => section.id === 'alarm' || section.id === 'events')
+  const alarmColumns = alarmSection?.type === 'grid' && 'columns' in alarmSection.mapping ? alarmSection.mapping.columns : undefined
 
   return (
     <aside className="w-full border-l border-gray-200 bg-white p-4 text-sm dark:border-gray-700 dark:bg-gray-800 lg:w-[380px]" aria-label={t('cameraFocus.metadataPanel.ariaLabel')}>
@@ -145,7 +147,7 @@ export function FocusMetadataPanel({ mode = 'live', camera, metadataSourceId, er
       {error ? <p className="mt-3 text-xs text-rose-600">{error === 'FORBIDDEN' ? t('cameraFocus.metadataPanel.forbiddenError') : t('cameraFocus.metadataPanel.loadError')}</p> : null}
       {activeTab === 'alarms' ? (
         <div className="mt-4">
-          {eventsError ? <p role="alert" className="focus-recording-message px-3 py-3 text-xs">{t('cameraFocus.metadataPanel.alarmLoadError')}</p> : <RecordingEventList events={events} selectedEventId={selectedEventId ?? null} onSelectEvent={(eventId) => onSelectEvent?.(eventId)} emptyMessage={t('cameraFocus.metadataPanel.alarmEmpty')} ariaLabel={t('cameraFocus.metadataPanel.alarmsAriaLabel')} />}
+          {eventsError ? <p role="alert" className="focus-recording-message px-3 py-3 text-xs">{t('cameraFocus.metadataPanel.alarmLoadError')}</p> : <RecordingEventList events={events} columns={alarmColumns} selectedEventId={selectedEventId ?? null} onSelectEvent={(eventId) => onSelectEvent?.(eventId)} emptyMessage={t('cameraFocus.metadataPanel.alarmEmpty')} ariaLabel={t('cameraFocus.metadataPanel.alarmsAriaLabel')} />}
         </div>
       ) : <div className="mt-4 space-y-3">
         {!error && sections.map((section) => (

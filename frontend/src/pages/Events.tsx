@@ -14,6 +14,7 @@ import {
   getEventDescription,
   getEventTypeLabel,
 } from "@/utils/eventPresentation";
+import { formatAlarmTimestamp } from "@/services/alarmService";
 
 type StatusFilter = "all" | "open" | "acknowledged";
 const processes = [
@@ -87,19 +88,7 @@ export function Events() {
   const label = (event: Event) => getEventTypeLabel(event.type, t);
   const description = (event: Event) =>
     getEventDescription(event, i18n.resolvedLanguage ?? i18n.language, t);
-  const dateTime = (date: Date) =>
-    new Intl.DateTimeFormat(
-      i18n.resolvedLanguage === "ko" ? "ko-KR" : "en-US",
-      {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false,
-      },
-    ).format(date);
+  const dateTime = (date: Date | string) => formatAlarmTimestamp(date);
 
   const filteredEvents = useMemo(
     () =>

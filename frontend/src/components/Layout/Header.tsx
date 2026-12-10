@@ -16,6 +16,7 @@ import { useAppBranding } from '@/hooks/useAppBranding'
 import { AccountCenterModal } from './AccountCenterModal'
 import type { AccountTab } from './AccountCenterModal'
 import { getEventDescription, getEventSeverityLabel, getEventTypeLabel } from '@/utils/eventPresentation'
+import { formatAlarmTimestamp } from '@/services/alarmService'
 import { HelpButton, resolveOnboardingRoute, startGuidedOnboarding, stopGuidedOnboarding } from '@/components/Onboarding'
 
 const themeOptions: Array<{
@@ -342,15 +343,15 @@ export function Header() {
               <section
                 role="dialog"
                 aria-label={t('events.notificationsTitle')}
-                className="absolute right-0 z-50 mt-2 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-md border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-900"
+                className="absolute right-0 z-50 mt-2 w-[min(36rem,calc(100vw-1.5rem))] overflow-hidden rounded-md border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-900"
               >
                 <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3 dark:border-gray-700">
                   <h2 className="text-sm font-semibold text-gray-900 dark:text-white">{t('events.notificationsTitle')}</h2>
                   <span className="text-xs tabular-nums text-gray-500 dark:text-gray-400">{openAlarms.length}</span>
                 </div>
                 {openAlarms.length ? (
-                  <ul className="max-h-80 divide-y divide-gray-100 overflow-y-auto dark:divide-gray-800">
-                    {openAlarms.slice(0, 5).map((event) => (
+                  <ul className="max-h-[min(36rem,calc(100vh-12rem))] divide-y divide-gray-100 overflow-y-auto dark:divide-gray-800">
+                    {openAlarms.slice(0, 10).map((event) => (
                       <li key={event.id}>
                         <button
                           type="button"
@@ -358,10 +359,10 @@ export function Header() {
                             setAlarmMenuOpen(false)
                             navigate(event.type === 'USER_SIGNUP_REQUEST' ? '/admin/users?accountStatus=pending' : '/events')
                           }}
-                          className="block w-full px-4 py-3 text-left hover:bg-gray-50 focus:bg-gray-50 focus:outline-none dark:hover:bg-gray-800 dark:focus:bg-gray-800"
+                          className="block w-full px-5 py-4 text-left hover:bg-gray-50 focus:bg-gray-50 focus:outline-none dark:hover:bg-gray-800 dark:focus:bg-gray-800"
                         >
                           <span className="flex items-center justify-between gap-3">
-                            <span className="truncate text-sm font-semibold text-gray-900 dark:text-white">{getEventTypeLabel(event.type, t)}</span>
+                            <span className="min-w-0 flex-1 break-words text-sm font-semibold text-gray-900 dark:text-white">{getEventTypeLabel(event.type, t)}</span>
                             <span className="flex shrink-0 items-center gap-2">
                               <span className={`text-[10px] font-bold uppercase ${event.severity === 'critical' ? 'text-rose-600 dark:text-rose-400' : event.severity === 'high' ? 'text-orange-600 dark:text-orange-400' : 'text-amber-600 dark:text-amber-400'}`}>
                                 {getEventSeverityLabel(event.severity, t)}
@@ -385,7 +386,8 @@ export function Header() {
                               </span>
                             </span>
                           </span>
-                          <span className="mt-1 block line-clamp-3 whitespace-pre-line text-xs leading-5 text-gray-600 dark:text-gray-300">
+                          <span className="mt-1 block text-[11px] text-gray-500 dark:text-gray-400">{formatAlarmTimestamp(event.timestamp)}</span>
+                          <span className="mt-1 block line-clamp-4 whitespace-pre-line text-xs leading-5 text-gray-600 dark:text-gray-300">
                             {getEventDescription(event, i18n.resolvedLanguage ?? i18n.language, t)}
                           </span>
                         </button>
