@@ -73,30 +73,21 @@ class EventService {
 
   async getCameraFocusEvents(
     cameraId: number,
-    range: CameraEventsRange,
+    _range: CameraEventsRange,
   ): Promise<ApiResponse<CameraEventListDto>> {
     try {
       const response = await apiClient.get<Event[]>('/alarms')
       const rawAlarms = getResponseData(response, [])
       const normalizedAlarms = rawAlarms.map(normalizeEvent)
       const cameraAlarms = normalizedAlarms.filter((event) => event.cameraId === cameraId)
-      const rangeAlarms = cameraAlarms.filter((event) => {
-          const occurredAt = event.timestamp.getTime()
-          const from = new Date(range.from).getTime()
-          const to = new Date(range.to).getTime()
-          return Number.isFinite(occurredAt) && (!Number.isFinite(from) || occurredAt >= from) && (!Number.isFinite(to) || occurredAt <= to)
-        })
-      const alarms = rangeAlarms
-        .filter((event) => !range.severity || event.severity === range.severity)
-        .filter((event) => !range.status || (range.status === 'acknowledged' ? event.acknowledged : !event.acknowledged))
+      const alarms = cameraAlarms
       if (import.meta.env.DEV) {
         console.log('[ALARM_DEBUG]', JSON.stringify({
-          request: { cameraId, from: range.from, to: range.to },
+          request: { cameraId, from: _range.from, to: _range.to },
           response: {
             success: response.success,
             rawCount: rawAlarms.length,
             cameraMatches: cameraAlarms.length,
-            rangeMatches: rangeAlarms.length,
             finalMatches: alarms.length,
           },
           availableCameraIds: [...new Set(normalizedAlarms.map((event) => event.cameraId))],
