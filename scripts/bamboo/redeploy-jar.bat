@@ -26,6 +26,7 @@ set "SOURCE_JAR=%BACKEND_TARGET_DIR%\vision-monitor.jar"
 set "TARGET_JAR=%BACKEND_TARGET_DIR%\vision-monitor-0.0.1-SNAPSHOT.jar"
 set "LOG_DIR=%PROJECT_ROOT%\logs"
 set "LOG_FILE=%LOG_DIR%\backend-redeploy.log"
+set "BACKUP_RETENTION_COUNT=10"
 set "JAVA_EXE="
 
 rem JAVA_HOME을 우선 사용하고, 없으면 PATH에서 java.exe 검색
@@ -70,6 +71,16 @@ if exist "%TARGET_JAR%" (
     echo [오류] 기존 JAR 백업에 실패했습니다. 배포를 중단합니다.
     exit /b 1
   )
+)
+
+rem 백업 파일은 최신 10개만 보관하고, 오래된 백업은 삭제합니다.
+rem 파일명 패턴이 정확히 일치하는 JAR 백업만 정리합니다.
+echo 오래된 JAR 백업 정리 중... 최근 %BACKUP_RETENTION_COUNT%개 보관
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$backupDirectory = '%BACKEND_TARGET_DIR%'; $backups = @(Get-ChildItem -LiteralPath $backupDirectory -Filter 'vision-monitor-0.0.1-SNAPSHOT.jar.*.bak' -File | Sort-Object LastWriteTime -Descending); if ($backups.Count -gt %BACKUP_RETENTION_COUNT%) { $backups | Select-Object -Skip %BACKUP_RETENTION_COUNT% | Remove-Item -Force }; Write-Output ('보관 중인 JAR 백업: ' + [Math]::Min($backups.Count, %BACKUP_RETENTION_COUNT%) + '개')"
+if errorlevel 1 (
+  echo [오류] 오래된 JAR 백업 정리에 실패했습니다. 배포를 중단합니다.
+  exit /b 1
 )
 
 rem 새 파일명을 실제 실행 파일명으로 변경합니다.
