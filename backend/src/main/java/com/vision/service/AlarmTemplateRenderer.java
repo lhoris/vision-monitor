@@ -8,7 +8,7 @@ import com.vision.entity.AlarmRule;
 import com.vision.util.PrivacyMasking;
 import lombok.Getter;
 
-import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
 /** Renders channel templates without making notification adapters depend on request details. */
 public class AlarmTemplateRenderer {
     private static final Pattern VARIABLE = Pattern.compile("\\{\\{\\s*([\\w.-]+)\\s*}}" );
+    private static final DateTimeFormatter API_DATETIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public Rendered render(AlarmRule rule, AlarmRequest request) {
@@ -34,7 +35,7 @@ public class AlarmTemplateRenderer {
         values.put("message", PrivacyMasking.alarmMessage(request.getMessage()));
         values.put("alarmCode", request.getAlarmCode());
         values.put("severity", request.getSeverity());
-        values.put("occurredAt", request.getOccurredTimestamp() == null ? null : request.getOccurredTimestamp().toInstant(ZoneOffset.UTC).toString());
+        values.put("occurredAt", request.getOccurredTimestamp() == null ? null : request.getOccurredTimestamp().format(API_DATETIME_FORMAT));
         if (request.getContext() != null && !request.getContext().isBlank()) {
             try {
                 values.putAll(maskVariables(objectMapper.readValue(request.getContext(), new TypeReference<Map<String, Object>>() { })));

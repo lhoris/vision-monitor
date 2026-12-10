@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -22,6 +22,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 @RequiredArgsConstructor
 public class AlarmIngressService {
     private static final String ACTIVE = "N";
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Seoul");
     private final AlarmRequestRepository alarmRequestRepository;
     private final AlarmRuleRepository alarmRuleRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -40,8 +41,8 @@ public class AlarmIngressService {
         if (existing.isPresent()) return existing.get();
 
         LocalDateTime occurredAt = request.occurredAt() == null
-                ? LocalDateTime.now(ZoneOffset.UTC)
-                : LocalDateTime.ofInstant(request.occurredAt(), ZoneOffset.UTC);
+                ? LocalDateTime.now(BUSINESS_ZONE)
+                : LocalDateTime.ofInstant(request.occurredAt(), BUSINESS_ZONE);
         AlarmRequest alarmRequest = new AlarmRequest();
         alarmRequest.setAlarmRuleId(rule.getId());
         alarmRequest.setAlarmCode(rule.getCode());

@@ -5,7 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import com.vision.util.PrivacyMasking;
@@ -27,6 +27,7 @@ public record AlarmLogDto(
         Integer clipAfterSeconds
 ) {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final DateTimeFormatter API_DATETIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     public static AlarmLogDto from(AlarmLog alarmLog) {
         Map<String, Object> metadata = new LinkedHashMap<>();
@@ -56,7 +57,7 @@ public record AlarmLogDto(
                 alarmLog.getAlarmName() == null ? alarmLog.getAlarmType() : alarmLog.getAlarmName(),
                 alarmLog.getSeverity(),
                 PrivacyMasking.alarmMessage(alarmLog.getMessage()),
-                alarmLog.getOccurredTimestamp() == null ? null : alarmLog.getOccurredTimestamp().toInstant(ZoneOffset.UTC).toString(),
+                alarmLog.getOccurredTimestamp() == null ? null : alarmLog.getOccurredTimestamp().format(API_DATETIME_FORMAT),
                 "Y".equalsIgnoreCase(alarmLog.getAcknowledgedStatus()),
                 metadata,
                 normalizeClip(alarmLog.getClipBeforeSeconds()),
