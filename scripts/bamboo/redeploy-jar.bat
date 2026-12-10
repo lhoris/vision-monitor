@@ -26,7 +26,8 @@ rem backend\target 아래의 새 JAR, 실제 실행할 JAR, 재배포 로그 경
 set "BACKEND_TARGET_DIR=%PROJECT_ROOT%\backend\target"
 set "SOURCE_JAR=%BACKEND_TARGET_DIR%\vision-monitor.jar"
 set "TARGET_JAR=%BACKEND_TARGET_DIR%\vision-monitor-0.0.1-SNAPSHOT.jar"
-set "LOG_DIR=%PROJECT_ROOT%\logs"
+set "BACKEND_DIR=%PROJECT_ROOT%\backend"
+set "LOG_DIR=%BACKEND_DIR%\logs"
 set "LOG_FILE=%LOG_DIR%\backend-redeploy.log"
 set "BACKUP_RETENTION_COUNT=10"
 if not defined MANAGEMENT_PORT set "MANAGEMENT_PORT=18080"
@@ -101,8 +102,8 @@ if errorlevel 1 (
 
 rem 백그라운드로 Java 애플리케이션을 실행하고 표준 출력을 로그 파일에 기록합니다.
 echo 백엔드 시작 중...
-rem 작업 디렉터리를 프로젝트 루트로 고정하여 application.yml의 상대 로그 경로도 안정적으로 관리합니다.
-start "Vision Monitor" /D "%PROJECT_ROOT%" /b "%JAVA_EXE%" -jar "%TARGET_JAR%" >> "%LOG_FILE%" 2>&1
+rem 작업 디렉터리를 backend로 고정하여 application.yml의 상대 로그 경로를 backend\logs로 연결합니다.
+start "Vision Monitor" /D "%BACKEND_DIR%" /b "%JAVA_EXE%" -jar "%TARGET_JAR%" >> "%LOG_FILE%" 2>&1
 if errorlevel 1 (
   echo [오류] 백엔드 실행에 실패했습니다. 로그를 확인하세요: %LOG_FILE%
   exit /b 1
