@@ -103,7 +103,9 @@ if errorlevel 1 (
 rem 백그라운드로 Java 애플리케이션을 실행하고 표준 출력을 로그 파일에 기록합니다.
 echo 백엔드 시작 중...
 rem 작업 디렉터리를 backend로 고정하여 application.yml의 상대 로그 경로를 backend\logs로 연결합니다.
-start "Vision Monitor" /D "%BACKEND_DIR%" /b "%JAVA_EXE%" -jar "%TARGET_JAR%" >> "%LOG_FILE%" 2>&1
+rem Start-Process로 콘솔과 분리하여 이 배치 창이 Java 프로세스 때문에 계속 열려 있지 않도록 합니다.
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$ErrorActionPreference = 'Stop'; $process = Start-Process -FilePath '%JAVA_EXE%' -ArgumentList @('-jar', '%TARGET_JAR%') -WorkingDirectory '%BACKEND_DIR%' -WindowStyle Hidden -RedirectStandardOutput '%LOG_DIR%\backend-console.log' -RedirectStandardError '%LOG_DIR%\backend-console-error.log' -PassThru; Start-Sleep -Milliseconds 500; $process.Refresh(); if ($process.HasExited) { throw ('백엔드가 즉시 종료되었습니다. 종료 코드: ' + $process.ExitCode) }"
 if errorlevel 1 (
   echo [오류] 백엔드 실행에 실패했습니다. 로그를 확인하세요: %LOG_FILE%
   exit /b 1
