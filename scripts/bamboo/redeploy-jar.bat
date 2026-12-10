@@ -10,21 +10,20 @@ rem   2. Java가 JAVA_HOME 또는 PATH에 등록되어 있어야 합니다.
 rem   3. 기본 배포 루트는 scripts\bamboo의 두 단계 상위 폴더입니다.
 rem
 rem 다른 경로를 사용할 경우 Bamboo 환경변수로 지정할 수 있습니다.
-rem   VISION_MONITOR_APP_DIR=C:\vision-monitor
+rem   VISION_MONITOR_PROJECT_ROOT=C:\vision-monitor
 rem ================================================================
 
-rem 스크립트 위치 기준으로 배포 루트 계산
-for %%I in ("%~dp0..\..") do set "DEFAULT_APP_DIR=%%~fI"
-if defined VISION_MONITOR_APP_DIR (
-  set "APP_DIR=%VISION_MONITOR_APP_DIR%"
-) else (
-  set "APP_DIR=%DEFAULT_APP_DIR%"
+rem 스크립트 위치(scripts\bamboo)를 기준으로 프로젝트 루트를 계산합니다.
+rem 실행 시 실제 절대 경로로 해석되지만, 특정 서버 경로를 코드에 고정하지는 않습니다.
+for %%I in ("%~dp0..\..") do set "PROJECT_ROOT=%%~fI"
+if defined VISION_MONITOR_PROJECT_ROOT (
+  set "PROJECT_ROOT=%VISION_MONITOR_PROJECT_ROOT%"
 )
 
 rem 새로 전달받은 JAR, 실제 실행할 JAR, 재배포 로그 경로
-set "SOURCE_JAR=%APP_DIR%\vision-monitor.jar"
-set "TARGET_JAR=%APP_DIR%\vision-monitor-0.0.1-SNAPSHOT.jar"
-set "LOG_DIR=%APP_DIR%\logs"
+set "SOURCE_JAR=%PROJECT_ROOT%\vision-monitor.jar"
+set "TARGET_JAR=%PROJECT_ROOT%\vision-monitor-0.0.1-SNAPSHOT.jar"
+set "LOG_DIR=%PROJECT_ROOT%\logs"
 set "LOG_FILE=%LOG_DIR%\backend-redeploy.log"
 set "JAVA_EXE="
 
@@ -35,7 +34,7 @@ if not defined JAVA_EXE for /f "delims=" %%J in ('where java 2^>nul') do if not 
 echo ==========================================
 echo Vision Monitor - JAR Redeploy
 echo ==========================================
-echo 애플리케이션 경로: %APP_DIR%
+echo 프로젝트 루트: %PROJECT_ROOT%
 echo.
 
 rem Java와 새 배포 파일을 먼저 확인합니다. 사전 검증 실패 시 기존 서비스는 건드리지 않습니다.
