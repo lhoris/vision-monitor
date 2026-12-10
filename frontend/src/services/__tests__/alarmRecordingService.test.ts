@@ -61,4 +61,18 @@ describe('alarmRecordingService', () => {
     expect(clip.status).toBe('unavailable')
     await expect(downloadAlarmRecordingClip(event(6))).rejects.toThrow()
   })
+
+  it('reuses the camera playback URL builder when a camera playback base URL is available', async () => {
+    const clip = await getAlarmRecordingClip(
+      event(7),
+      { beforeSeconds: 5, afterSeconds: 15, source: 'alarm-rule' },
+      'https://media.test/playback/video6.mp4',
+    )
+
+    expect(clip.status).toBe('available')
+    expect(clip.playbackUrl).toContain('/playback/video6.mp4')
+    expect(clip.playbackUrl).toContain('start=2026-09-23T18%3A59%3A55')
+    expect(clip.playbackUrl).toContain('end=2026-09-23T19%3A00%3A15')
+    expect(get).not.toHaveBeenCalled()
+  })
 })

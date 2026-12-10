@@ -1,6 +1,8 @@
 import { apiClient } from './api'
+import { recordingService } from './recordingService'
 import type { AlarmOffsetConfig, AlarmRecordingClip } from '@/types'
 import type { Event } from '@/types'
+import type { CameraPlaybackRange } from '@/types/cameraFocus'
 
 const DEFAULT_OFFSETS: AlarmOffsetConfig = {
   beforeSeconds: 10,
@@ -26,11 +28,40 @@ export function getAlarmOffsetConfig(): AlarmOffsetConfig {
 export async function getAlarmRecordingClip(
   event: Event,
   config: AlarmOffsetConfig = DEFAULT_OFFSETS,
+  playbackBaseUrl?: string | null,
+  playbackProtocol: 'MP4' | 'HLS' | null = 'MP4',
 ): Promise<AlarmRecordingClip> {
   const requestedFrom = new Date(event.timestamp.getTime() - config.beforeSeconds * 1000)
   const requestedTo = new Date(event.timestamp.getTime() + config.afterSeconds * 1000)
 
   try {
+    if (playbackBaseUrl?.trim()) {
+      const range: CameraPlaybackRange = {
+        from: requestedFrom.toISOString(),
+        to: requestedTo.toISOString(),
+        eventId: event.id,
+      }
+      const response = await recordingService.getCameraPlayback(
+        event.cameraId,
+        range,
+        playbackBaseUrl,
+        playbackProtocol,
+      )
+
+      if (!response.success || !response.data) {
+        return unavailableClip(requestedFrom, requestedTo, response.message)
+      }
+
+      return normalizeClip({
+        status: 'available',
+        requestedFrom: response.data.availableFrom,
+        requestedTo: response.data.availableTo,
+        availableFrom: response.data.availableFrom,
+        availableTo: response.data.availableTo,
+        playbackUrl: response.data.playbackUrl,
+      }, requestedFrom, requestedTo)
+    }
+
     const response = await apiClient.get<AlarmRecordingClipResponse>(`/recordings/events/${event.id}/clip`, {
       cameraId: event.cameraId,
       from: requestedFrom.toISOString(),

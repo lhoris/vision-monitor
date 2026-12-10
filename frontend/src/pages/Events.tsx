@@ -76,6 +76,12 @@ export function Events() {
   const cameraName = (id: number) =>
     cameras.find((camera) => camera.id === id)?.name ??
     t("events.cameraFallback", { id });
+  const cameraForEvent = (event: Event) => cameras.find((camera) => camera.id === event.cameraId);
+  const offsetConfigForEvent = (event: Event): AlarmOffsetConfig => ({
+    beforeSeconds: event.clipBeforeSeconds ?? offsetConfig.beforeSeconds,
+    afterSeconds: event.clipAfterSeconds ?? offsetConfig.afterSeconds,
+    source: 'alarm-rule',
+  });
   const label = (event: Event) => getEventTypeLabel(event.type, t);
   const description = (event: Event) =>
     getEventDescription(event, i18n.resolvedLanguage ?? i18n.language, t);
@@ -157,8 +163,15 @@ export function Events() {
       return;
     }
     let active = true;
+    const camera = cameraForEvent(selected);
+    const selectedOffsetConfig = offsetConfigForEvent(selected);
     setClipLoading(true);
-    void getAlarmRecordingClip(selected, offsetConfig)
+    void getAlarmRecordingClip(
+      selected,
+      selectedOffsetConfig,
+      camera?.playbackBaseUrl,
+      camera?.playbackProtocol ?? null,
+    )
       .then((nextClip) => {
         if (active) setClip(nextClip);
       })
@@ -168,7 +181,7 @@ export function Events() {
     return () => {
       active = false;
     };
-  }, [selected?.id]);
+  }, [selected?.id, cameras]);
 
   const acknowledge = async (event: Event) => {
     try {
@@ -582,8 +595,8 @@ export function Events() {
                   <p className="font-semibold">{t("events.clipRange")}</p>
                   <p className="mt-1">
                     {t("events.clipRangeValue", {
-                      before: offsetConfig.beforeSeconds,
-                      after: offsetConfig.afterSeconds,
+                      before: offsetConfigForEvent(selected).beforeSeconds,
+                      after: offsetConfigForEvent(selected).afterSeconds,
                     })}
                   </p>
                   {clip?.status === "partial" && (
