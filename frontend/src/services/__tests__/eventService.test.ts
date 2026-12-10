@@ -117,7 +117,7 @@ describe('eventService', () => {
 
     expect(response.success).toBe(true)
     expect(response.data?.content[0]).toMatchObject({ eventId: 1, cameraId: 1, eventType: 'motion' })
-    expect(mockedApiClient.get).toHaveBeenCalledWith('/alarms', { cameraId: 1 })
+    expect(mockedApiClient.get).toHaveBeenCalledWith('/alarms')
   })
 
   it('maps active camera events to alert DTOs', async () => {

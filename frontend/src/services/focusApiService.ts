@@ -22,7 +22,7 @@ const fetchPlaybackSession = (
 ) => playbackBaseUrl == null && playbackProtocol == null
   ? recordingService.getCameraPlayback(cameraId, range)
   : recordingService.getCameraPlayback(cameraId, range, playbackBaseUrl, playbackProtocol)
-const fetchCameraEventHistory = (cameraId: number, range: CameraEventsRange, modelProcessId?: number | null, videoSourceId?: number | null) => eventService.getCameraFocusEvents(cameraId, range, modelProcessId, videoSourceId)
+const fetchCameraEventHistory = (cameraId: number, range: CameraEventsRange) => eventService.getCameraFocusEvents(cameraId, range)
 const fetchActiveCameraAlerts = (cameraId: number) => eventService.getActiveCameraAlerts(cameraId)
 const fetchEventDetail = (eventId: number) => eventService.getFocusEventDetail(eventId)
 
@@ -54,11 +54,9 @@ class FocusApiService {
   getCameraEvents(
     cameraId: number,
     range: CameraEventsRange,
-    modelProcessId?: number | null,
-    videoSourceId?: number | null,
   ): Promise<ApiResponse<CameraEventListDto>> {
     this.validateCameraId(cameraId)
-    return fetchCameraEventHistory(cameraId, range, modelProcessId, videoSourceId)
+    return fetchCameraEventHistory(cameraId, range)
   }
 
   getActiveAlerts(cameraId: number): Promise<ApiResponse<ActiveAlertDto[]>> {

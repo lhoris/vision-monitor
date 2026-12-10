@@ -4,6 +4,7 @@
 
 import { apiClient } from './api'
 import { getResponseData, withServiceFallback } from './serviceUtils'
+import { parseAlarmTimestamp } from './alarmService'
 import type { ApiResponse } from '@/types/api'
 import type {
   ActiveAlertDto,
@@ -73,15 +74,9 @@ class EventService {
   async getCameraFocusEvents(
     cameraId: number,
     range: CameraEventsRange,
-    modelProcessId?: number | null,
-    videoSourceId?: number | null,
   ): Promise<ApiResponse<CameraEventListDto>> {
     try {
-      const alarms = getResponseData(await apiClient.get<Event[]>('/alarms', {
-        cameraId,
-        ...(modelProcessId != null ? { modelProcessId } : {}),
-        ...(videoSourceId != null ? { videoSourceId } : {}),
-      }), [])
+      const alarms = getResponseData(await apiClient.get<Event[]>('/alarms'), [])
         .map(normalizeEvent)
         .filter((event) => event.cameraId === cameraId)
         .filter((event) => {
@@ -263,7 +258,7 @@ function requireData<T>(response: ApiResponse<T>, message: string): T {
 export const eventService = new EventService()
 
 function toCameraEventDto(event: Event): CameraEventListDto['content'][number] {
-  const occurredAt = event.timestamp instanceof Date ? event.timestamp : new Date(event.timestamp)
+  const occurredAt = event.timestamp instanceof Date ? event.timestamp : parseAlarmTimestamp(event.timestamp)
   return {
     eventId: event.id,
     cameraId: event.cameraId,
@@ -285,7 +280,7 @@ function toCameraEventDto(event: Event): CameraEventListDto['content'][number] {
 function normalizeEvent(event: Event): Event {
   return {
     ...event,
-    timestamp: event.timestamp instanceof Date ? event.timestamp : new Date(event.timestamp),
+    timestamp: event.timestamp instanceof Date ? event.timestamp : parseAlarmTimestamp(event.timestamp),
   }
 }
 
