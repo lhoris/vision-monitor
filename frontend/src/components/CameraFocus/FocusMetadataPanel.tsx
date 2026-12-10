@@ -49,20 +49,6 @@ export function FocusMetadataPanel({ mode = 'live', camera, metadataSourceId, er
   }, [camera?.cameraId, mode])
 
   useEffect(() => {
-    if (import.meta.env.DEV) {
-      console.log('[AlarmHistory] grid render data', {
-        cameraId: camera?.cameraId ?? null,
-        mode,
-        activeTab,
-        eventsCount: events.length,
-        eventsError: eventsError ?? null,
-        selectedEventId: selectedEventId ?? null,
-        eventTimes: events.map((event) => event.occurredAt),
-      })
-    }
-  }, [activeTab, camera?.cameraId, events, eventsError, mode, selectedEventId])
-
-  useEffect(() => {
     let disposed = false
     profileChangedRef.current = false
     void getMetadataProfile(userId, sourceId).then((nextProfile) => {

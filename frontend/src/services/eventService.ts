@@ -76,7 +76,6 @@ class EventService {
     range: CameraEventsRange,
   ): Promise<ApiResponse<CameraEventListDto>> {
     try {
-      if (import.meta.env.DEV) console.log('[AlarmHistory] request', { cameraId, range })
       const response = await apiClient.get<Event[]>('/alarms')
       const rawAlarms = getResponseData(response, [])
       const normalizedAlarms = rawAlarms.map(normalizeEvent)
@@ -91,23 +90,23 @@ class EventService {
         .filter((event) => !range.severity || event.severity === range.severity)
         .filter((event) => !range.status || (range.status === 'acknowledged' ? event.acknowledged : !event.acknowledged))
       if (import.meta.env.DEV) {
-        console.log('[AlarmHistory] response', {
-          success: response.success,
-          rawCount: rawAlarms.length,
-          cameraMatches: cameraAlarms.length,
-          rangeMatches: rangeAlarms.length,
-          finalMatches: alarms.length,
-          cameraIds: [...new Set(normalizedAlarms.map((event) => event.cameraId))],
-          timestamps: normalizedAlarms.map((event) => ({ id: event.id, cameraId: event.cameraId, timestamp: event.timestamp.toISOString() })),
-        })
-        console.table(rawAlarms.map((event) => ({
+        console.log('[ALARM_DEBUG]', JSON.stringify({
+          request: { cameraId, from: range.from, to: range.to },
+          response: {
+            success: response.success,
+            rawCount: rawAlarms.length,
+            cameraMatches: cameraAlarms.length,
+            rangeMatches: rangeAlarms.length,
+            finalMatches: alarms.length,
+          },
+          availableCameraIds: [...new Set(normalizedAlarms.map((event) => event.cameraId))],
+          samples: rawAlarms.slice(0, 20).map((event) => ({
           id: event.id,
           cameraId: event.cameraId,
           timestamp: event.timestamp,
           type: event.type,
-        })))
-        console.debug({ cameraId, range, total: rawAlarms.length, cameraMatches: cameraAlarms.length, rangeMatches: rangeAlarms.length, finalMatches: alarms.length })
-        debugger
+          })),
+        }))
       }
       const content = alarms.map(toCameraEventDto)
       return {
@@ -116,6 +115,7 @@ class EventService {
         timestamp: new Date().toISOString(),
       }
     } catch (error) {
+      if (import.meta.env.DEV) console.log('[ALARM_DEBUG]', JSON.stringify({ error: String(error) }))
       console.error('Failed to fetch camera alarm history:', error)
       return { success: false, error: 'CAMERA_EVENTS_UNAVAILABLE', message: 'Camera event history is unavailable.', timestamp: new Date().toISOString() }
     }
