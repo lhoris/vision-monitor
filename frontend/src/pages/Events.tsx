@@ -354,7 +354,7 @@ export function Events() {
           />
         </label>
       </section>
-      <Toast message={notice} variant="success" onClose={() => setNotice("")} />
+      <Toast message={notice} variant="success" autoCloseMs={notice === t("events.downloadComplete") ? 3000 : undefined} onClose={() => setNotice("")} />
       {error && (
         <div
           role="alert"

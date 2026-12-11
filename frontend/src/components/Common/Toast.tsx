@@ -8,6 +8,7 @@ interface ToastProps {
   variant?: ToastVariant
   placement?: ToastPlacement
   onClose?: () => void
+  autoCloseMs?: number
 }
 
 const variantClassName: Record<ToastVariant, string> = {
@@ -17,7 +18,7 @@ const variantClassName: Record<ToastVariant, string> = {
   warning: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/90 dark:text-amber-200',
 }
 
-export function Toast({ message, variant = 'info', placement = 'top-right', onClose }: ToastProps) {
+export function Toast({ message, variant = 'info', placement = 'top-right', onClose, autoCloseMs }: ToastProps) {
   const toastRef = useRef<HTMLDivElement>(null)
   const [rendered, setRendered] = useState(Boolean(message))
   const [visible, setVisible] = useState(false)
@@ -46,6 +47,12 @@ export function Toast({ message, variant = 'info', placement = 'top-right', onCl
     document.addEventListener('pointerdown', handlePointerDown)
     return () => document.removeEventListener('pointerdown', handlePointerDown)
   }, [message, onClose])
+
+  useEffect(() => {
+    if (!message || !autoCloseMs || autoCloseMs <= 0 || !onClose) return undefined
+    const timeoutId = window.setTimeout(onClose, autoCloseMs)
+    return () => window.clearTimeout(timeoutId)
+  }, [message, autoCloseMs, onClose])
 
   if (!rendered || !message) return null
 
