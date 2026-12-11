@@ -81,12 +81,18 @@ export async function getAlarmRecordingClip(
   }
 }
 
-export async function downloadAlarmRecordingClip(event: Event, config?: AlarmOffsetConfig) {
-  const clip = await getAlarmRecordingClip(event, config)
-  if (!clip.downloadUrl || clip.status === 'unavailable' || clip.status === 'error') {
+export async function downloadAlarmRecordingClip(
+  event: Event,
+  config?: AlarmOffsetConfig,
+  playbackBaseUrl?: string | null,
+  playbackProtocol: 'MP4' | 'HLS' | null = 'MP4',
+) {
+  const clip = await getAlarmRecordingClip(event, config, playbackBaseUrl, playbackProtocol)
+  const downloadUrl = clip.downloadUrl ?? (playbackProtocol !== 'HLS' ? clip.playbackUrl : undefined)
+  if (!downloadUrl || clip.status === 'unavailable' || clip.status === 'error') {
     throw new Error(clip.message ?? 'The alarm clip is not available.')
   }
-  return clip
+  return { ...clip, downloadUrl }
 }
 
 function normalizeClip(

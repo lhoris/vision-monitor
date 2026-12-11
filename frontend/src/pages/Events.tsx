@@ -237,10 +237,17 @@ export function Events() {
 
   const download = async (event: Event) => {
     try {
-      const result = await downloadAlarmRecordingClip(event, offsetConfig);
+      const camera = cameraForEvent(event);
+      const result = await downloadAlarmRecordingClip(
+        event,
+        offsetConfig,
+        camera?.playbackBaseUrl,
+        camera?.playbackProtocol ?? null,
+      );
       const anchor = document.createElement("a");
       anchor.href = result.downloadUrl!;
-      anchor.download = `alarm-${event.id}-clip.txt`;
+      anchor.download = `alarm-${event.id}-clip.mp4`;
+      anchor.rel = "noopener";
       anchor.click();
       setNotice(t("events.downloadComplete"));
     } catch (error) {
