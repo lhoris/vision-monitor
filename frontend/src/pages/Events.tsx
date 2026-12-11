@@ -244,6 +244,7 @@ export function Events() {
         camera?.playbackBaseUrl,
         camera?.playbackProtocol ?? null,
       );
+      console.info("[Alarm download]", { eventId: event.id, downloadUrl: result.downloadUrl });
       const anchor = document.createElement("a");
       anchor.href = result.downloadUrl!;
       anchor.download = `alarm-${event.id}-clip.mp4`;

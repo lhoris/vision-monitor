@@ -59,6 +59,7 @@ export async function getAlarmRecordingClip(
         availableFrom: response.data.availableFrom,
         availableTo: response.data.availableTo,
         playbackUrl: response.data.playbackUrl,
+        downloadUrl: playbackProtocol === 'HLS' ? undefined : toDownloadUrl(response.data.playbackUrl),
       }, requestedFrom, requestedTo)
     }
 
@@ -88,11 +89,22 @@ export async function downloadAlarmRecordingClip(
   playbackProtocol: 'MP4' | 'HLS' | null = 'MP4',
 ) {
   const clip = await getAlarmRecordingClip(event, config, playbackBaseUrl, playbackProtocol)
-  const downloadUrl = clip.downloadUrl ?? (playbackProtocol !== 'HLS' ? clip.playbackUrl : undefined)
+  const downloadUrl = clip.downloadUrl ?? (playbackProtocol !== 'HLS' ? toDownloadUrl(clip.playbackUrl) : undefined)
   if (!downloadUrl || clip.status === 'unavailable' || clip.status === 'error') {
     throw new Error(clip.message ?? 'The alarm clip is not available.')
   }
   return { ...clip, downloadUrl }
+}
+
+function toDownloadUrl(playbackUrl?: string): string | undefined {
+  if (!playbackUrl) return undefined
+  try {
+    const url = new URL(playbackUrl)
+    url.pathname = url.pathname.replace(/\/playback(?=\/|$)/, '/download')
+    return url.toString()
+  } catch {
+    return playbackUrl.replace(/\/playback(?=\/|$)/, '/download')
+  }
 }
 
 function normalizeClip(

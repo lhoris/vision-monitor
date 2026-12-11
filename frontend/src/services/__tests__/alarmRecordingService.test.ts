@@ -75,4 +75,15 @@ describe('alarmRecordingService', () => {
     expect(clip.playbackUrl).toContain('end=2026-09-23T19%3A00%3A15')
     expect(get).not.toHaveBeenCalled()
   })
+
+  it('converts an MP4 playback URL to the VMS download URL', async () => {
+    const clip = await downloadAlarmRecordingClip(
+      event(8),
+      { beforeSeconds: 5, afterSeconds: 15, source: 'alarm-rule' },
+      'https://media.test/playback/video6.mp4',
+    )
+
+    expect(clip.downloadUrl).toContain('/download/video6.mp4')
+    expect(clip.downloadUrl).not.toContain('/playback/video6.mp4')
+  })
 })
