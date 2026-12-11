@@ -81,6 +81,7 @@ describe('Events', () => {
     expect(screen.getByRole('button', { name: 'Motion Detected' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Acknowledge' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Acknowledge alarm' }))
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Motion Detected' })).not.toBeInTheDocument())
   })

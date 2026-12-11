@@ -18,6 +18,7 @@ import type { AccountTab } from './AccountCenterModal'
 import { getEventDescription, getEventSeverityLabel, getEventTypeLabel } from '@/utils/eventPresentation'
 import { formatAlarmTimestamp } from '@/services/alarmService'
 import { HelpButton, resolveOnboardingRoute, startGuidedOnboarding, stopGuidedOnboarding } from '@/components/Onboarding'
+import { ConfirmDialog } from '@/components/Common'
 
 const themeOptions: Array<{
   id: ThemeMode
@@ -77,6 +78,8 @@ export function Header() {
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false)
   const [themeMenuOpen, setThemeMenuOpen] = useState(false)
   const [alarmMenuOpen, setAlarmMenuOpen] = useState(false)
+  const [dismissTarget, setDismissTarget] = useState<import('@/types').Event | null>(null)
+  const [dismissBusy, setDismissBusy] = useState(false)
   const [onboardingNotice, setOnboardingNotice] = useState('')
   const languageMenuRef = useRef<HTMLDivElement>(null)
   const themeMenuRef = useRef<HTMLDivElement>(null)
@@ -108,12 +111,15 @@ export function Header() {
   }
 
   const dismissAlarm = async (eventId: number) => {
+    setDismissBusy(true)
     try {
       await dispatch(acknowledgePersistedAlarm(eventId)).unwrap()
     } catch {
       // Realtime-only alarms are not persisted and can still be dismissed locally.
     }
     dispatch(removeEvent(eventId))
+    setDismissTarget(null)
+    setDismissBusy(false)
   }
 
   const handleLanguageChange = async (lang: SupportedLanguage) => {
@@ -372,12 +378,12 @@ export function Header() {
                                 tabIndex={0}
                                 aria-label={t('events.dismissAlarm')}
                                 title={t('events.dismissAlarm')}
-                                onClick={(clickEvent) => { clickEvent.stopPropagation(); void dismissAlarm(event.id) }}
+                                onClick={(clickEvent) => { clickEvent.stopPropagation(); setDismissTarget(event) }}
                                 onKeyDown={(keyEvent) => {
                                   if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {
                                     keyEvent.preventDefault()
                                     keyEvent.stopPropagation()
-                                    void dismissAlarm(event.id)
+                                    setDismissTarget(event)
                                   }
                                 }}
                                 className="inline-flex h-5 w-5 items-center justify-center rounded text-gray-400 transition-colors hover:bg-gray-200 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200"
@@ -507,6 +513,16 @@ export function Header() {
       </div>
     </header>
     <AccountCenterModal isOpen={accountModalOpen} initialTab={accountModalTab} onClose={() => setAccountModalOpen(false)} onLogout={handleLogout} />
+    <ConfirmDialog
+      isOpen={Boolean(dismissTarget)}
+      title={t('events.dismissAlarmTitle')}
+      message={t('events.dismissAlarmMessage', { description: dismissTarget ? getEventDescription(dismissTarget, i18n.resolvedLanguage ?? i18n.language, t) : '' })}
+      confirmLabel={t('events.acknowledge')}
+      cancelLabel={t('common.cancel')}
+      busy={dismissBusy}
+      onCancel={() => { if (!dismissBusy) setDismissTarget(null) }}
+      onConfirm={() => dismissTarget ? dismissAlarm(dismissTarget.id) : undefined}
+    />
     {onboardingNotice ? <div role="status" className="animate-toast-in-out fixed right-6 top-20 z-[90] rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 shadow-lg dark:border-blue-800 dark:bg-blue-950/90 dark:text-blue-200">{onboardingNotice}</div> : null}
     </>
   )

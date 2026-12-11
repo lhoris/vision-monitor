@@ -53,6 +53,10 @@ export function Events() {
   const [gridCollapsed, setGridCollapsed] = useState(false);
   const [unacknowledgeTarget, setUnacknowledgeTarget] = useState<Event | null>(null);
   const [unacknowledgeBusy, setUnacknowledgeBusy] = useState(false);
+  const [acknowledgeTarget, setAcknowledgeTarget] = useState<Event | null>(null);
+  const [acknowledgeBusy, setAcknowledgeBusy] = useState(false);
+  const [downloadTarget, setDownloadTarget] = useState<Event | null>(null);
+  const [downloadBusy, setDownloadBusy] = useState(false);
   const offsetConfig: AlarmOffsetConfig = getAlarmOffsetConfig();
 
   useEffect(() => {
@@ -175,37 +179,35 @@ export function Events() {
   }, [selected?.id, cameras]);
 
   const acknowledge = async (event: Event) => {
+    setAcknowledgeBusy(true);
     try {
-      await dispatch(acknowledgePersistedAlarm(event.id)).unwrap();
-      await dispatch(fetchAlarmHistory()).unwrap();
-    } catch {
-      console.warn("Could not persist the local alarm acknowledgement cache")
-      // Realtime/mock events may not have a persisted alarm log yet.
-    }
-    const raw = localStorage.getItem("alarmAcknowledgements");
-    const saved = raw
-      ? (JSON.parse(raw) as Record<
-          string,
-          Record<string, { acknowledged: boolean; acknowledgedAt: string }>
-        >)
-      : {};
-    localStorage.setItem(
-      "alarmAcknowledgements",
-      JSON.stringify({
-        ...saved,
-        [currentUserKey]: {
-          ...(saved[currentUserKey] ?? {}),
-          [event.id]: {
-            acknowledged: true,
-            acknowledgedAt: new Date().toISOString(),
+      try {
+        await dispatch(acknowledgePersistedAlarm(event.id)).unwrap();
+        await dispatch(fetchAlarmHistory()).unwrap();
+      } catch {
+        console.warn("Could not persist the local alarm acknowledgement cache")
+        // Realtime/mock events may not have a persisted alarm log yet.
+      }
+      const raw = localStorage.getItem("alarmAcknowledgements");
+      const saved = raw
+        ? (JSON.parse(raw) as Record<string, Record<string, { acknowledged: boolean; acknowledgedAt: string }>>)
+        : {};
+      localStorage.setItem(
+        "alarmAcknowledgements",
+        JSON.stringify({
+          ...saved,
+          [currentUserKey]: {
+            ...(saved[currentUserKey] ?? {}),
+            [event.id]: { acknowledged: true, acknowledgedAt: new Date().toISOString() },
           },
-        },
-      }),
-    );
-    setNotice(t("events.acknowledgedNotice"));
-    setAcknowledgementVersion((version) => version + 1);
-    if (statusFilter === "open") {
-      setSelectedId(null);
+        }),
+      );
+      setNotice(t("events.acknowledgedNotice"));
+      setAcknowledgementVersion((version) => version + 1);
+      setAcknowledgeTarget(null);
+      if (statusFilter === "open") setSelectedId(null);
+    } finally {
+      setAcknowledgeBusy(false);
     }
   };
 
@@ -236,6 +238,7 @@ export function Events() {
   };
 
   const download = async (event: Event) => {
+    setDownloadBusy(true);
     try {
       const camera = cameraForEvent(event);
       const result = await downloadAlarmRecordingClip(
@@ -257,6 +260,9 @@ export function Events() {
           ? error.message
           : t("events.downloadUnavailable"),
       );
+    } finally {
+      setDownloadBusy(false);
+      setDownloadTarget(null);
     }
   };
 
@@ -462,7 +468,8 @@ export function Events() {
                         <tr
                           key={event.id}
                           onClick={() => setSelectedId(event.id)}
-                          className={`cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/70 ${selected?.id === event.id ? "bg-blue-50/70 dark:bg-blue-950/30" : ""}`}
+                          aria-selected={selected?.id === event.id}
+                          className={`cursor-pointer border-l-4 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/70 ${selected?.id === event.id ? "border-l-blue-600 bg-blue-100/80 shadow-[inset_0_0_0_1px_rgba(37,99,235,0.25)] dark:border-l-blue-400 dark:bg-blue-950/60" : "border-l-transparent"}`}
                         >
                           <td className="px-3 py-3"><DataGridText>{event.processName ?? "-"}</DataGridText></td>
                           <td className="px-3 py-3">
@@ -496,7 +503,7 @@ export function Events() {
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                void download(event);
+                                setDownloadTarget(event);
                               }}
                             >
                               {t("events.download")}
@@ -520,7 +527,7 @@ export function Events() {
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  void acknowledge(event);
+                                  setAcknowledgeTarget(event);
                                 }}
                               >
                                 {t("events.acknowledge")}
@@ -619,7 +626,7 @@ export function Events() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => void acknowledge(selected)}
+                    onClick={() => setAcknowledgeTarget(selected)}
                     className="flex-1 rounded bg-blue-700 px-3 py-2 text-sm font-semibold text-white"
                   >
                     {t("events.acknowledgeAlarm")}
@@ -628,7 +635,7 @@ export function Events() {
                 <button
                   type="button"
                   disabled={!clip?.downloadUrl}
-                  onClick={() => void download(selected)}
+                  onClick={() => setDownloadTarget(selected)}
                   className="rounded border px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {t("events.downloadClip")}
@@ -642,6 +649,26 @@ export function Events() {
           )}
         </aside>
       </section>
+      <ConfirmDialog
+        isOpen={Boolean(downloadTarget)}
+        title={t("events.downloadConfirmTitle")}
+        message={t("events.downloadConfirmMessage", { description: downloadTarget ? description(downloadTarget) : "" })}
+        confirmLabel={t("events.downloadClip")}
+        cancelLabel={t("common.cancel")}
+        busy={downloadBusy}
+        onCancel={() => { if (!downloadBusy) setDownloadTarget(null) }}
+        onConfirm={() => downloadTarget ? download(downloadTarget) : undefined}
+      />
+      <ConfirmDialog
+        isOpen={Boolean(acknowledgeTarget)}
+        title={t("events.acknowledgeTitle")}
+        message={t("events.acknowledgeMessage", { description: acknowledgeTarget ? description(acknowledgeTarget) : "" })}
+        confirmLabel={t("events.acknowledgeAlarm")}
+        cancelLabel={t("common.cancel")}
+        busy={acknowledgeBusy}
+        onCancel={() => { if (!acknowledgeBusy) setAcknowledgeTarget(null) }}
+        onConfirm={() => acknowledgeTarget ? acknowledge(acknowledgeTarget) : undefined}
+      />
       <ConfirmDialog
         isOpen={Boolean(unacknowledgeTarget)}
         title={t("events.unacknowledgeTitle")}
